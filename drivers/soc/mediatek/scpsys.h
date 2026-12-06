@@ -512,6 +512,9 @@ enum regmap_type {
 	MFGRPC_TYPE,
 	NEMI_TYPE,
 	SEMI_TYPE,
+	CAM_SUB0_TYPE,
+	CAM_SUB1_TYPE,
+	EMI_TYPE = NEMI_TYPE,
 };
 
 struct bus_prot {

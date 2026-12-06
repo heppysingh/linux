@@ -5,9 +5,10 @@ obj-$(CONFIG_MTK_DVFSRC) += mtk-dvfsrc.o
 obj-$(CONFIG_MTK_INFRACFG) += mtk-infracfg.o
 obj-$(CONFIG_MTK_PMIC_WRAP) += mtk-pmic-wrap.o
 obj-$(CONFIG_MTK_REGULATOR_COUPLER) += mtk-regulator-coupler.o
-obj-$(CONFIG_MTK_SCPSYS_MT6895) += mtk-scpsys.o mtk-scpsys-mt6895.o \
-				   mtk-scpsys-bringup.o \
+obj-$(CONFIG_MTK_SCPSYS_COMMON) += mtk-scpsys.o mtk-scpsys-bringup.o \
 				   mtk-pm-domain-disable-unused.o
+obj-$(CONFIG_MTK_SCPSYS_MT6835) += mtk-scpsys-mt6835.o
+obj-$(CONFIG_MTK_SCPSYS_MT6895) += mtk-scpsys-mt6895.o
 obj-$(CONFIG_MTK_MMSYS) += mtk-mmsys.o
 obj-$(CONFIG_MTK_MMSYS) += mtk-mutex.o
 obj-$(CONFIG_MTK_SVS) += mtk-svs.o

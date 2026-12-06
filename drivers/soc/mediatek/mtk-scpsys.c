@@ -420,36 +420,44 @@ static int clear_bus_protection(struct regmap *map, struct bus_prot *bp)
 	return ret;
 }
 
+static struct regmap *scpsys_get_bus_regmap(struct scp *scp,
+					     enum regmap_type type)
+{
+	switch (type) {
+	case IFR_TYPE:
+		return scp->infracfg;
+	case SMI_TYPE:
+		return scp->smi_common;
+	case VLP_TYPE:
+		return scp->vlpcfg;
+	case MFGRPC_TYPE:
+		return scp->mfgrpc;
+	case NEMI_TYPE:
+		return scp->nemi;
+	case SEMI_TYPE:
+		return scp->semi;
+	case CAM_SUB0_TYPE:
+		return scp->cam_sub0;
+	case CAM_SUB1_TYPE:
+		return scp->cam_sub1;
+	default:
+		return NULL;
+	}
+}
+
 static int scpsys_bus_protect_disable(struct scp_domain *scpd, unsigned int index)
 {
 	struct scp *scp = scpd->scp;
 	const struct bus_prot *bp_table = scpd->data->bp_table;
-	struct regmap *infracfg = scp->infracfg;
-	struct regmap *smi_common = scp->smi_common;
-	struct regmap *vlpcfg = scp->vlpcfg;
-	struct regmap *mfgrpc = scp->mfgrpc;
-	struct regmap *nemi = scp->nemi;
-	struct regmap *semi = scp->semi;
 	int i;
 
 	for (i = index; i >= 0; i--) {
-		struct regmap *map = NULL;
+		struct regmap *map;
 		int ret;
 		struct bus_prot bp = bp_table[i];
 
-		if (bp.type == IFR_TYPE)
-			map = infracfg;
-		else if (bp.type == SMI_TYPE)
-			map = smi_common;
-		else if (bp.type == VLP_TYPE)
-			map = vlpcfg;
-		else if (bp.type == MFGRPC_TYPE)
-			map = mfgrpc;
-		else if (bp.type == NEMI_TYPE)
-			map = nemi;
-		else if (bp.type == SEMI_TYPE)
-			map = semi;
-		else
+		map = scpsys_get_bus_regmap(scp, bp.type);
+		if (!map)
 			continue;
 
 		if (index != (MAX_STEPS - 1)) {
@@ -477,32 +485,15 @@ static int scpsys_bus_protect_enable(struct scp_domain *scpd)
 {
 	struct scp *scp = scpd->scp;
 	const struct bus_prot *bp_table = scpd->data->bp_table;
-	struct regmap *infracfg = scp->infracfg;
-	struct regmap *smi_common = scp->smi_common;
-	struct regmap *vlpcfg = scp->vlpcfg;
-	struct regmap *mfgrpc = scp->mfgrpc;
-	struct regmap *nemi = scp->nemi;
-	struct regmap *semi = scp->semi;
 	int i;
 
 	for (i = 0; i < MAX_STEPS; i++) {
-		struct regmap *map = NULL;
+		struct regmap *map;
 		int ret;
 		struct bus_prot bp = bp_table[i];
 
-		if (bp.type == IFR_TYPE)
-			map = infracfg;
-		else if (bp.type == SMI_TYPE)
-			map = smi_common;
-		else if (bp.type == VLP_TYPE)
-			map = vlpcfg;
-		else if (bp.type == MFGRPC_TYPE)
-			map = mfgrpc;
-		else if (bp.type == NEMI_TYPE)
-			map = nemi;
-		else if (bp.type == SEMI_TYPE)
-			map = semi;
-		else
+		map = scpsys_get_bus_regmap(scp, bp.type);
+		if (!map)
 			break;
 
 		ret = set_bus_protection(map, &bp);
@@ -1203,6 +1194,9 @@ struct scp *init_scp(struct platform_device *pdev,
 
 	scp->nemi = syscon_regmap_lookup_by_phandle(pdev->dev.of_node,
 			"nemi_bus");
+	if (scp->nemi == ERR_PTR(-ENODEV))
+		scp->nemi = syscon_regmap_lookup_by_phandle(pdev->dev.of_node,
+				"emi_bus");
 	if (scp->nemi == ERR_PTR(-ENODEV)) {
 		scp->nemi = NULL;
 	} else if (IS_ERR(scp->nemi)) {
@@ -1219,6 +1213,26 @@ struct scp *init_scp(struct platform_device *pdev,
 		dev_notice(&pdev->dev, "Cannot find semi controller: %ld\n",
 				PTR_ERR(scp->semi));
 		return ERR_CAST(scp->semi);
+	}
+
+	scp->cam_sub0 = syscon_regmap_lookup_by_phandle(pdev->dev.of_node,
+			"cam_sub0_bus");
+	if (scp->cam_sub0 == ERR_PTR(-ENODEV)) {
+		scp->cam_sub0 = NULL;
+	} else if (IS_ERR(scp->cam_sub0)) {
+		dev_notice(&pdev->dev, "Cannot find cam_sub0 controller: %ld\n",
+				PTR_ERR(scp->cam_sub0));
+		return ERR_CAST(scp->cam_sub0);
+	}
+
+	scp->cam_sub1 = syscon_regmap_lookup_by_phandle(pdev->dev.of_node,
+			"cam_sub1_bus");
+	if (scp->cam_sub1 == ERR_PTR(-ENODEV)) {
+		scp->cam_sub1 = NULL;
+	} else if (IS_ERR(scp->cam_sub1)) {
+		dev_notice(&pdev->dev, "Cannot find cam_sub1 controller: %ld\n",
+				PTR_ERR(scp->cam_sub1));
+		return ERR_CAST(scp->cam_sub1);
 	}
 
 	scp->hwv_regmap = syscon_regmap_lookup_by_phandle(pdev->dev.of_node,

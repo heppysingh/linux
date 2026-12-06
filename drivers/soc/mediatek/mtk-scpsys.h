@@ -120,6 +120,8 @@ struct scp {
 	struct regmap *mfgrpc;
 	struct regmap *nemi;
 	struct regmap *semi;
+	struct regmap *cam_sub0;
+	struct regmap *cam_sub1;
 	struct regmap *hwv_regmap;
 	struct scp_ctrl_reg ctrl_reg;
 };
