@@ -78,6 +78,7 @@ void xaga_stage(int stage)
 	xaga_marker_stage(stage);
 }
 
+#ifdef CONFIG_PINCTRL_MT6895
 /*
  * XAGA GPU MTCMOS bring-up hack.
  *
@@ -613,6 +614,7 @@ static int __init xaga_i2c_power_on(void)
 	return 0;
 }
 postcore_initcall(xaga_i2c_power_on);
+#endif /* CONFIG_PINCTRL_MT6895 */
 
 static int num_standard_resources;
 static struct resource *standard_resources;
@@ -855,6 +857,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 
 	setup_machine_fdt(__fdt_pointer);
 
+#ifdef CONFIG_PINCTRL_MT6895
 	/*
 	 * XAGA: override the FDT LK handed us (its Android DT) with our own
 	 * embedded mt6895-xiaomi-xaga.dtb. Doing this right after
@@ -896,6 +899,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 			strncat(boot_command_line, " clk_ignore_unused",
 				COMMAND_LINE_SIZE - strlen(boot_command_line) - 1);
 	}
+#endif /* CONFIG_PINCTRL_MT6895 */
 
 	/*
 	 * Initialise the static keys early as they may be enabled by the
