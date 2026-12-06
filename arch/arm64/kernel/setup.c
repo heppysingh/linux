@@ -952,6 +952,16 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 
 	arm64_memblock_init();
 
+#ifdef CONFIG_PINCTRL_MT6835
+	/*
+	 * LK allocates mblock-R[17] "framebuffer" (0xff1ef000..0xfffff000) with
+	 * map=1 (System RAM), so ioremap_wc() in simplefb would fail unless we
+	 * exclude it from the linear map before paging_init().
+	 */
+	if (acpi_disabled)
+		memblock_mark_nomap(0xff1ef000, 0xe10000);
+#endif
+
 	paging_init();
 
 #ifdef CONFIG_PINCTRL_MT6835

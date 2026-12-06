@@ -29,6 +29,36 @@
 		reg = <0x0 0x40000000 0x1 0x0>;
 	};
 
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* pstore/ramoops matching stock mblock-R[3] (0x48090000..0x48170000) */
+		ramoops@48090000 {
+			compatible = "ramoops";
+			reg = <0x0 0x48090000 0x0 0xe0000>;
+			record-size = <0x20000>;
+			console-size = <0x40000>;
+			pmsg-size = <0x10000>;
+			ecc-size = <0>;
+			no-map;
+		};
+	};
+
+	/*
+	 * simple-framebuffer left behind by LK (fb_base=0xff1ef000, 720x1600,
+	 * bpp=4, 64px-aligned stride=768*4). Placed at root level.
+	 */
+	simplefb@ff1ef000 {
+		compatible = "simple-framebuffer";
+		reg = <0x0 0xff1ef000 0x0 0x4b0000>;
+		width = <720>;
+		height = <1600>;
+		stride = <(768 * 4)>;
+		format = "a8r8g8b8";
+	};
+
 	vusb33: regulator-vusb33 {
 		compatible = "regulator-fixed";
 		regulator-name = "vusb33";
