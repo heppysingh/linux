@@ -901,6 +901,17 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	}
 #endif /* CONFIG_PINCTRL_MT6895 */
 
+#ifdef CONFIG_PINCTRL_MT6835
+	if (acpi_disabled) {
+		if (!strstr(boot_command_line, "clk_ignore_unused"))
+			strncat(boot_command_line, " clk_ignore_unused",
+				COMMAND_LINE_SIZE - strlen(boot_command_line) - 1);
+		if (!strstr(boot_command_line, "loglevel="))
+			strncat(boot_command_line, " loglevel=8",
+				COMMAND_LINE_SIZE - strlen(boot_command_line) - 1);
+	}
+#endif /* CONFIG_PINCTRL_MT6835 */
+
 	/*
 	 * Initialise the static keys early as they may be enabled by the
 	 * cpufeature code and early parameters.
@@ -942,6 +953,22 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	arm64_memblock_init();
 
 	paging_init();
+
+#ifdef CONFIG_PINCTRL_MT6835
+	/*
+	 * AIR: LK already parsed stock vendor_boot DTB + dtbo and populated
+	 * /memory and /reserved-memory/mblock-* (consumed above by
+	 * setup_machine_fdt() and arm64_memblock_init()). Switch now to our
+	 * embedded mainline mt6835-xiaomi-air.dtb before unflattening.
+	 */
+	extern char air_dtb_start[];
+	extern char air_dtb_end[];
+	if (acpi_disabled) {
+		pr_info("AIR-DTB: switching to embedded mt6835-xiaomi-air.dtb (%d bytes)\n",
+			(int)(air_dtb_end - air_dtb_start));
+		initial_boot_params = air_dtb_start;
+	}
+#endif /* CONFIG_PINCTRL_MT6835 */
 
 	acpi_table_upgrade();
 
