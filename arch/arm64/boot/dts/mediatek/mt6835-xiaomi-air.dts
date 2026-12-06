@@ -48,14 +48,14 @@
 
 	/*
 	 * simple-framebuffer left behind by LK (fb_base=0xff1ef000, 720x1600,
-	 * bpp=4, 64px-aligned stride=768*4). Placed at root level.
+	 * bpp=4, 32px MTK_FB_ALIGNMENT stride=736*4). Placed at root level.
 	 */
 	simplefb@ff1ef000 {
 		compatible = "simple-framebuffer";
 		reg = <0x0 0xff1ef000 0x0 0x4b0000>;
 		width = <720>;
 		height = <1600>;
-		stride = <(768 * 4)>;
+		stride = <(736 * 4)>;
 		format = "a8r8g8b8";
 	};
 
@@ -139,8 +139,8 @@
 			mt6377_vufs: vufs {
 				regulator-compatible = "VUFS";
 				regulator-name = "mt6377_vufs";
-				regulator-min-microvolt = <1200000>;
-				regulator-max-microvolt = <1240000>;
+				regulator-min-microvolt = <1700000>;
+				regulator-max-microvolt = <1900000>;
 				regulator-always-on;
 			};
 
