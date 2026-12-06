@@ -13,6 +13,7 @@
 #include <linux/mfd/mt6357/registers.h>
 #include <linux/mfd/mt6358/registers.h>
 #include <linux/mfd/mt6359/registers.h>
+#include <linux/mfd/mt6377/registers.h>
 #include <linux/mfd/mt6397/core.h>
 #include <linux/mfd/mt6397/registers.h>
 #include <linux/module.h>
@@ -56,6 +57,7 @@ struct mtk_pmic_regs {
 	u32 pmic_rst_reg;
 	u32 rst_lprst_mask; /* Long-press reset timeout bitmask */
 	bool key_release_irq;
+	bool release_irq_state;
 };
 
 static const struct mtk_pmic_regs mt6397_regs = {
@@ -134,6 +136,17 @@ static const struct mtk_pmic_regs mt6359_regs = {
 	.key_release_irq = true,
 };
 
+static const struct mtk_pmic_regs mt6377_regs = {
+	.keys_regs[MTK_PMIC_PWRKEY_INDEX] =
+		MTK_PMIC_KEYS_REGS(MT6377_TOPSTATUS,
+				   0x1, MT6377_PSC_TOP_INT_CON0, 0x0, BIT(5)),
+	.keys_regs[MTK_PMIC_HOMEKEY_INDEX] =
+		MTK_PMIC_KEYS_REGS(MT6377_TOPSTATUS,
+				   0x3, MT6377_PSC_TOP_INT_CON0, 0x1, BIT(4)),
+	.key_release_irq = true,
+	.release_irq_state = true,
+};
+
 struct mtk_pmic_keys_info {
 	struct mtk_pmic_keys *keys;
 	const struct mtk_pmic_keys_regs *regs;
@@ -141,6 +154,7 @@ struct mtk_pmic_keys_info {
 	int irq;
 	int irq_r; /* optional: release irq if different */
 	bool wakeup:1;
+	bool release_irq_state:1;
 };
 
 struct mtk_pmic_keys {
@@ -166,6 +180,9 @@ static void mtk_pmic_keys_lp_reset_setup(struct mtk_pmic_keys *keys,
 
 	kregs_home = &regs->keys_regs[MTK_PMIC_HOMEKEY_INDEX];
 	kregs_pwr = &regs->keys_regs[MTK_PMIC_PWRKEY_INDEX];
+
+	if (!regs->pmic_rst_reg)
+		return;
 
 	error = of_property_read_u32(keys->dev->of_node, "power-off-time-sec",
 				     &long_press_debounce);
@@ -207,11 +224,13 @@ static irqreturn_t mtk_pmic_keys_irq_handler_thread(int irq, void *data)
 	struct mtk_pmic_keys_info *info = data;
 	u32 key_deb, pressed;
 
-	regmap_read(info->keys->regmap, info->regs->deb_reg, &key_deb);
-
-	key_deb &= info->regs->deb_mask;
-
-	pressed = !key_deb;
+	if (info->release_irq_state) {
+		pressed = (irq != info->irq_r);
+	} else {
+		regmap_read(info->keys->regmap, info->regs->deb_reg, &key_deb);
+		key_deb &= info->regs->deb_mask;
+		pressed = !key_deb;
+	}
 
 	input_report_key(info->keys->input_dev, info->keycode, pressed);
 	input_sync(info->keys->input_dev);
@@ -317,6 +336,9 @@ static const struct of_device_id of_mtk_pmic_keys_match_tbl[] = {
 		.compatible = "mediatek,mt6359-keys",
 		.data = &mt6359_regs,
 	}, {
+		.compatible = "mediatek,mt6377-keys",
+		.data = &mt6377_regs,
+	}, {
 		/* sentinel */
 	}
 };
@@ -341,7 +363,11 @@ static int mtk_pmic_keys_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	keys->dev = &pdev->dev;
-	keys->regmap = pmic_chip->regmap;
+	keys->regmap = dev_get_regmap(pdev->dev.parent, NULL);
+	if (!keys->regmap && pmic_chip)
+		keys->regmap = pmic_chip->regmap;
+	if (!keys->regmap)
+		return -ENODEV;
 	mtk_pmic_regs = of_id->data;
 
 	keys->input_dev = input_dev = devm_input_allocate_device(keys->dev);
@@ -365,6 +391,8 @@ static int mtk_pmic_keys_probe(struct platform_device *pdev)
 
 	for_each_child_of_node_scoped(node, child) {
 		keys->keys[index].regs = &mtk_pmic_regs->keys_regs[index];
+		keys->keys[index].release_irq_state =
+			mtk_pmic_regs->release_irq_state;
 
 		keys->keys[index].irq =
 			platform_get_irq_byname(pdev, irqnames[index]);

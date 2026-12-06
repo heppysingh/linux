@@ -64,6 +64,16 @@
 	status = "okay";
 };
 
+&keypad {
+	status = "okay";
+	mediatek,key-debounce-ms = <1024>;
+	mediatek,hw-map-num = <72>;
+	mediatek,hw-init-map = <114 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+				0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+				0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+				0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0>;
+};
+
 &ufshci {
 	status = "okay";
 };
@@ -99,6 +109,21 @@
 		#size-cells = <0>;
 		interrupt-controller;
 		#interrupt-cells = <2>;
+
+		mt6377keys: mt6377keys {
+			compatible = "mediatek,mt6377-keys";
+			mediatek,long-press-mode = <1>;
+			power-off-time-sec = <0>;
+
+			power {
+				linux,keycodes = <116>;
+				wakeup-source;
+			};
+
+			home {
+				linux,keycodes = <115>;
+			};
+		};
 
 		regulators {
 			mt6377_vbuck1: vbuck1 {
