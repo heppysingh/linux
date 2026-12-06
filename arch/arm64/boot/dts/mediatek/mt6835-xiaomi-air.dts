@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-2.0 OR MIT
+/*
+ * MT6835 (MediaTek Dimensity 6100+) Xiaomi Redmi 13C 5G / POCO M6 5G board
+ *
+ * Codename: air
+ */
+
+/dts-v1/;
+#include "mt6835.dtsi"
+
+/ {
+	model = "Xiaomi Redmi 13C 5G / POCO M6 5G (air)";
+	chassis-type = "handset";
+	compatible = "xiaomi,air", "mediatek,mt6835";
+
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		bootargs = "8250.nr_uarts=2 clk_ignore_unused console=tty0 printk.devkmsg=on log_buf_len=2M";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x1 0x0>;
+	};
+
+	vusb33: regulator-vusb33 {
+		compatible = "regulator-fixed";
+		regulator-name = "vusb33";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&ufshci {
+	status = "okay";
+};
+
+&usbphy {
+	status = "okay";
+};
+
+&u2port0 {
+	status = "okay";
+};
+
+&ssusb {
+	status = "okay";
+	dr_mode = "peripheral";
+	maximum-speed = "high-speed";
+	vusb33-supply = <&vusb33>;
+};
+
+&spmi {
+	status = "okay";
+
+	mt6377: pmic@4 {
+		compatible = "mediatek,mt6377";
+		reg = <0x4 SPMI_USID>;
+		interrupts = <4>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+
+		regulators {
+			mt6377_vbuck1: vbuck1 {
+				regulator-compatible = "VBUCK1";
+				regulator-name = "mt6377_vbuck1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+
+			mt6377_vbuck2: vbuck2 {
+				regulator-compatible = "VBUCK2";
+				regulator-name = "mt6377_vbuck2";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+
+			mt6377_vs1: vs1 {
+				regulator-compatible = "VS1";
+				regulator-name = "mt6377_vs1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <2200000>;
+				regulator-always-on;
+			};
+
+			mt6377_vs2: vs2 {
+				regulator-compatible = "VS2";
+				regulator-name = "mt6377_vs2";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <2200000>;
+				regulator-always-on;
+			};
+
+			mt6377_vufs: vufs {
+				regulator-compatible = "VUFS";
+				regulator-name = "mt6377_vufs";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1240000>;
+				regulator-always-on;
+			};
+
+			mt6377_vemc: vemc {
+				regulator-compatible = "VEMC";
+				regulator-name = "mt6377_vemc";
+				regulator-min-microvolt = <2900000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-always-on;
+			};
+
+			mt6377_vio18: vio18 {
+				regulator-compatible = "VIO18";
+				regulator-name = "mt6377_vio18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1840000>;
+				regulator-always-on;
+			};
+
+			mt6377_vio28: vio28 {
+				regulator-compatible = "VIO28";
+				regulator-name = "mt6377_vio28";
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <3000000>;
+			};
+
+			mt6377_vusb: vusb {
+				regulator-compatible = "VUSB";
+				regulator-name = "mt6377_vusb";
+				regulator-min-microvolt = <3000000>;
+				regulator-max-microvolt = <3100000>;
+			};
+		};
+	};
+};
