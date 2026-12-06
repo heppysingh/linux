@@ -124,7 +124,8 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(VLP_TYPE, 0x0214, 0x0218, 0x0210, 0x0220,
 				MT6835_VLP_AXI_PROT_EN_UFS0_2ND),
 		},
-		.caps = MTK_SCPD_SRAM_ISO | MTK_SCPD_SRAM_SLP | MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_SRAM_ISO | MTK_SCPD_SRAM_SLP | MTK_SCPD_IS_PWR_CON_ON |
+			MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_AUDIO] = {
 		.name = "audio",
@@ -134,7 +135,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 		.sram_pdn_ack_bits = GENMASK(12, 12),
 		.basic_clk_name = {"audio"},
 		.subsys_clk_prefix = "audio",
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_ISP_DIP1] = {
 		.name = "isp_dip1",
@@ -150,7 +151,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_ISP_DIP1),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_ISP_IPE] = {
 		.name = "isp_ipe",
@@ -166,7 +167,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_ISP_IPE),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_VDE0] = {
 		.name = "vde0",
@@ -182,7 +183,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_VDE0),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_VEN0] = {
 		.name = "ven0",
@@ -197,7 +198,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_VEN0),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_CAM_MAIN] = {
 		.name = "cam_main",
@@ -214,7 +215,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_CAM_MAIN),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_CAM_SUBA] = {
 		.name = "cam_suba",
@@ -227,7 +228,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(CAM_SUB1_TYPE, 0x3c4, 0x3c8, 0x3c0, 0x3c0,
 				MT6835_CAM_SUB1_PROT_EN_SMI_CAM_SUBA),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_CAM_SUBB] = {
 		.name = "cam_subb",
@@ -240,7 +241,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(CAM_SUB0_TYPE, 0x3c4, 0x3c8, 0x3c0, 0x3c0,
 				MT6835_CAM_SUB0_PROT_EN_SMI_CAM_SUBB),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_DISP] = {
 		.name = "disp",
@@ -258,7 +259,7 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_DISP),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_MM_INFRA] = {
 		.name = "mm_infra",
@@ -281,7 +282,8 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(EMI_TYPE, 0x84, 0x88, 0x80, 0x8c,
 				MT6835_AXI_PROT_EN_MM_INFRA),
 		},
-		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_CLK,
+		.caps = MTK_SCPD_IS_PWR_CON_ON | MTK_SCPD_BYPASS_CLK |
+			MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_MM_PROC_DORMANT] = {
 		.name = "mm_proc_dormant",
@@ -300,7 +302,8 @@ static const struct scp_domain_data scp_domain_mt6835_spm_data[] = {
 			BUS_PROT_IGN(IFR_TYPE, 0x0C24, 0x0C28, 0x0C20, 0x0C2C,
 				MT6835_TOP_AXI_PROT_EN_MMSYS_STA_1_MM_PROC_2ND),
 		},
-		.caps = MTK_SCPD_SRAM_ISO | MTK_SCPD_SRAM_SLP | MTK_SCPD_IS_PWR_CON_ON,
+		.caps = MTK_SCPD_SRAM_ISO | MTK_SCPD_SRAM_SLP | MTK_SCPD_IS_PWR_CON_ON |
+			MTK_SCPD_BYPASS_INIT_ON,
 	},
 	[MT6835_POWER_DOMAIN_MFG0_DORMANT] = {
 		.name = "mfg0_dormant",
