@@ -58,14 +58,6 @@
 		stride = <(736 * 4)>;
 		format = "a8r8g8b8";
 	};
-
-	vusb33: regulator-vusb33 {
-		compatible = "regulator-fixed";
-		regulator-name = "vusb33";
-		regulator-min-microvolt = <3300000>;
-		regulator-max-microvolt = <3300000>;
-		regulator-always-on;
-	};
 };
 
 &uart0 {
@@ -82,13 +74,18 @@
 
 &u2port0 {
 	status = "okay";
+	mediatek,eye-vrt = <6>;
+	mediatek,eye-term = <5>;
+	mediatek,discth = <9>;
+	mediatek,rx-sqth = <5>;
 };
 
 &ssusb {
 	status = "okay";
 	dr_mode = "peripheral";
 	maximum-speed = "high-speed";
-	vusb33-supply = <&vusb33>;
+	vusb33-supply = <&mt6377_vusb>;
+	mediatek,force-vbus;
 };
 
 &spmi {
@@ -172,6 +169,7 @@
 				regulator-name = "mt6377_vusb";
 				regulator-min-microvolt = <3000000>;
 				regulator-max-microvolt = <3100000>;
+				regulator-always-on;
 			};
 		};
 	};

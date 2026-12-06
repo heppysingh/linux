@@ -324,8 +324,10 @@
 			interrupts = <GIC_SPI 384 IRQ_TYPE_LEVEL_HIGH 0>;
 			phy-cells = <1>;
 			phys = <&u2port0 PHY_TYPE_USB2>;
-			clocks = <&clk26m>;
-			clock-names = "sys_ck";
+			clocks = <&pericfg_ao CLK_PERAOP_USB_SYS>,
+				 <&pericfg_ao CLK_PERAOP_USB_FRMCNT>;
+			clock-names = "sys_ck", "frmcnt_ck";
+			mediatek,u3p-dis-msk = <1>;
 			#address-cells = <2>;
 			#size-cells = <2>;
 			ranges;
