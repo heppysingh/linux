@@ -163,6 +163,12 @@ obj-$(CONFIG_COMMON_CLK_MT8196_PEXTPSYS) += clk-mt8196-pextp.o
 obj-$(CONFIG_COMMON_CLK_MT8196_UFSSYS) += clk-mt8196-ufs_ao.o
 obj-$(CONFIG_COMMON_CLK_MT8196_VDECSYS) += clk-mt8196-vdec.o
 obj-$(CONFIG_COMMON_CLK_MT8196_VENCSYS) += clk-mt8196-venc.o
+obj-$(CONFIG_COMMON_CLK_MT6835) += clk-mt6835.o clk-mt6835-peri.o clk-mt6835-bus.o
+obj-$(CONFIG_COMMON_CLK_MT6835) += clk-mt6835-mdpsys.o clk-mt6835-img.o clk-mt6835-imgsys1.o \
+				   clk-mt6835-vcodec.o clk-mt6835-cam.o clk-mt6835-nemi_reg.o \
+				   clk-mt6835-adsp.o clk-mt6835-scp_iic.o clk-mt6835-sramrc_apb.o
+obj-$(CONFIG_COMMON_CLK_MT6835_MFGCFG) += clk-mt6835-mfgcfg.o
+obj-$(CONFIG_COMMON_CLK_MT6835_MMSYS) += clk-mt6835-mmsys.o
 obj-$(CONFIG_COMMON_CLK_MT6895) += clk-mt6895.o
 obj-$(CONFIG_COMMON_CLK_MT6895) += clk-mt6895-mdpsys.o clk-mt6895-img.o clk-mt6895-vcodec.o clk-mt6895-cam.o
 obj-$(CONFIG_COMMON_CLK_MT6895_MFGCFG) += clk-mt6895-mfgcfg.o
