@@ -80,4 +80,24 @@
 #define MT8192_AP_MD1   15
 #define MT8192_AP_MD2   16
 
+#define MT6835_MCU_TS1_0	0
+#define MT6835_MCU_TS1_1	1
+#define MT6835_MCU_TS1_2	2
+#define MT6835_MCU_TS1_3	3
+#define MT6835_MCU_TS2_0	4
+#define MT6835_MCU_TS2_1	5
+#define MT6835_MCU_TS2_2	6
+#define MT6835_MCU_TS2_3	7
+
+#define MT6835_AP_TS3_0		0
+#define MT6835_AP_TS3_1		1
+#define MT6835_AP_TS4_0		2
+#define MT6835_AP_TS4_1		3
+#define MT6835_AP_TS4_2		4
+#define MT6835_AP_TS4_3		5
+#define MT6835_AP_TS5_0		6
+#define MT6835_AP_TS5_1		7
+#define MT6835_AP_TS5_2		8
+#define MT6835_AP_TS5_3		9
+
 #endif /* __MEDIATEK_LVTS_DT_H */

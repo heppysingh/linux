@@ -6,6 +6,8 @@
  */
 
 /dts-v1/;
+#include <dt-bindings/iio/mt635x-auxadc.h>
+#include <dt-bindings/usb/pd.h>
 #include "mt6835.dtsi"
 
 / {
@@ -22,6 +24,11 @@
 
 	chosen {
 		bootargs = "8250.nr_uarts=2 clk_ignore_unused console=tty0 printk.devkmsg=on log_buf_len=2M";
+	};
+
+	simtray: simtray {
+		compatible = "xiaomi,simtray-status";
+		status-gpio = <&pio 48 0>;
 	};
 
 	memory@40000000 {
@@ -92,10 +99,117 @@
 
 &ssusb {
 	status = "okay";
-	dr_mode = "peripheral";
+	dr_mode = "otg";
 	maximum-speed = "high-speed";
+	usb-role-switch;
+	role-switch-default-mode = "device";
 	vusb33-supply = <&mt6377_vusb>;
+	vbus-supply = <&sc8989x_otg_vbus>;
 	mediatek,force-vbus;
+
+	port {
+		mtu3_hs_role_sw: endpoint {
+			remote-endpoint = <&typec_con_hs>;
+		};
+	};
+};
+
+&usb_host {
+	status = "okay";
+	role-switch-default-mode = "device";
+	vusb33-supply = <&mt6377_vusb>;
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	rt1711_typec: rt1711h@4e {
+		compatible = "richtek,rt1711h";
+		reg = <0x4e>;
+		interrupt-parent = <&pio>;
+		interrupts = <7 IRQ_TYPE_LEVEL_LOW>;
+		vbus-supply = <&sc8989x_otg_vbus>;
+
+		connector {
+			compatible = "usb-c-connector";
+			label = "USB-C";
+			power-role = "dual";
+			data-role = "dual";
+			try-power-role = "sink";
+			source-pdos = <PDO_FIXED(5000, 1000, PDO_FIXED_DUAL_ROLE | PDO_FIXED_DATA_SWAP)>;
+			sink-pdos = <PDO_FIXED(5000, 2000, PDO_FIXED_DUAL_ROLE | PDO_FIXED_DATA_SWAP)>;
+			op-sink-microwatt = <10000000>;
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+					typec_con_hs: endpoint {
+						remote-endpoint = <&mtu3_hs_role_sw>;
+					};
+				};
+			};
+		};
+	};
+};
+
+&i2c3 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	pn557: pn557@28 {
+		compatible = "nxp,pn557";
+		reg = <0x28>;
+		nxp,pn557-ven = <&pio 42 0>;
+		nxp,pn557-fw-dwnld = <&pio 40 0>;
+		nxp,pn557-irq = <&pio 41 0>;
+		interrupt-parent = <&pio>;
+		interrupts = <41 IRQ_TYPE_LEVEL_LOW>;
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	sc8989x_chg: chg@6a {
+		compatible = "southchip,sc89890h";
+		reg = <0x6a>;
+		eint_name = "chr_stat";
+		sc,intr-gpio = <&pio 3 IRQ_TYPE_EDGE_FALLING>;
+		charger_name = "primary_chg";
+		sc,sc8989x,ico-en = <0>;
+		sc,sc8989x,hvdcp-en = <1>;
+		sc,sc8989x,auto-dpdm-en = <0>;
+		sc,sc8989x,vsys-min = <5>;
+		sc,sc8989x,vbatmin-sel = <0>;
+		sc,sc8989x,itrick = <3>;
+		sc,sc8989x,iterm = <4>;
+		sc,sc8989x,vbat-cv = <38>;
+		sc,sc8989x,vbat-low = <1>;
+		sc,sc8989x,vrechg = <0>;
+		sc,sc8989x,en-term = <1>;
+		sc,sc8989x,stat-dis = <0>;
+		sc,sc8989x,wd-time = <0>;
+		sc,sc8989x,en-timer = <1>;
+		sc,sc8989x,charge-timer = <2>;
+		sc,sc8989x,bat-comp = <0>;
+		sc,sc8989x,vclamp = <0>;
+		sc,sc8989x,votg = <12>;
+		sc,sc8989x,iboost = <3>;
+		sc,sc8989x,force_vindpm = <0>;
+		sc,sc8989x,vindpm = <20>;
+		phys = <&u2port0 PHY_TYPE_USB2>;
+		phy-names = "usb2-phy";
+
+		sc8989x_otg_vbus: usb-otg-vbus {
+			compatible = "sc8989x,otg-vbus";
+			regulator-name = "sc8989x-otg-vbus";
+		};
+	};
 };
 
 &spmi {
@@ -109,6 +223,68 @@
 		#size-cells = <0>;
 		interrupt-controller;
 		#interrupt-cells = <2>;
+
+		mt6377_auxadc: mt6377-auxadc {
+			compatible = "mediatek,mt6377-auxadc";
+			#io-channel-cells = <1>;
+			isink_load-supply = <&mt6377_isink_load>;
+
+			batadc {
+				channel = <AUXADC_BATADC>;
+				resistance-ratio = <7 2>;
+				avg-num = <128>;
+			};
+			vcdt {
+				channel = <AUXADC_VCDT>;
+			};
+			bat-temp {
+				channel = <AUXADC_BAT_TEMP>;
+				resistance-ratio = <5 2>;
+			};
+			chip-temp {
+				channel = <AUXADC_CHIP_TEMP>;
+			};
+			vcore-temp {
+				channel = <AUXADC_VCORE_TEMP>;
+			};
+			vproc-temp {
+				channel = <AUXADC_VPROC_TEMP>;
+			};
+			vgpu-temp {
+				channel = <AUXADC_VGPU_TEMP>;
+			};
+			accdet {
+				channel = <AUXADC_ACCDET>;
+			};
+			hpofs-cal {
+				channel = <AUXADC_HPOFS_CAL>;
+				avg-num = <256>;
+			};
+			vbif {
+				channel = <AUXADC_VBIF>;
+				resistance-ratio = <5 2>;
+			};
+			imp {
+				channel = <AUXADC_IMP>;
+				resistance-ratio = <7 2>;
+				avg-num = <128>;
+			};
+		};
+
+		mt6377_efuse: mt6377-efuse {
+			compatible = "mediatek,mt6377-efuse";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			mt6377_thermal_efuse: mt6377-e-data@60 {
+				reg = <0x60 10>;
+			};
+		};
+
+		mt6377_rtc: mt6377-rtc {
+			compatible = "mediatek,mt6377-rtc";
+			base = <0x580>;
+		};
 
 		mt6377keys: mt6377keys {
 			compatible = "mediatek,mt6377-keys";
@@ -196,6 +372,58 @@
 				regulator-max-microvolt = <3100000>;
 				regulator-always-on;
 			};
+
+			mt6377_isink_load: isink-load {
+				regulator-compatible = "isink_load";
+				regulator-name = "mt6377_isink_load";
+			};
+		};
+	};
+
+	mt6319_3: pmic@3 {
+		compatible = "mediatek,mt6315-regulator";
+		reg = <0x3 SPMI_USID>;
+
+		regulators {
+			mt6319_3_vbuck1: vbuck1 {
+				regulator-compatible = "vbuck1";
+				regulator-name = "3_vbuck1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <256>;
+				regulator-allowed-modes = <0 1 2>;
+				regulator-always-on;
+			};
+
+			mt6319_3_vbuck3: vbuck3 {
+				regulator-compatible = "vbuck3";
+				regulator-name = "3_vbuck3";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <256>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+
+			mt6319_3_vbuck4: vbuck4 {
+				regulator-compatible = "vbuck4";
+				regulator-name = "3_vbuck4";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-enable-ramp-delay = <256>;
+				regulator-allowed-modes = <0 1 2>;
+				regulator-always-on;
+			};
+		};
+	};
+
+	mt6685_mfd: pmic@9 {
+		compatible = "mediatek,mt6685";
+		reg = <0x9 SPMI_USID>;
+
+		mt6685_rtc: mt6685-rtc {
+			compatible = "mediatek,mt6685-rtc";
+			base = <0x580>;
+			status = "disabled";
 		};
 	};
 };

@@ -134,6 +134,7 @@ struct lvts_data {
 	int temp_offset;
 	int gt_calib_bit_offset;
 	unsigned int def_calibration;
+	bool cal_16bit;
 };
 
 struct lvts_sensor {
@@ -730,7 +731,8 @@ static int lvts_calibration_init(struct device *dev, struct lvts_ctrl *lvts_ctrl
 			lvts_ctrl->calibration[i] =
 				(efuse_calibration[sensor->cal_offsets[0]] << 0) +
 				(efuse_calibration[sensor->cal_offsets[1]] << 8) +
-				(efuse_calibration[sensor->cal_offsets[2]] << 16);
+				(lvts_ctrl->lvts_data->cal_16bit ? 0 :
+				 (efuse_calibration[sensor->cal_offsets[2]] << 16));
 		} else if (lvts_ctrl->lvts_data->def_calibration) {
 			lvts_ctrl->calibration[i] = lvts_ctrl->lvts_data->def_calibration;
 		} else {
@@ -1843,6 +1845,88 @@ static const struct lvts_data mt8195_lvts_mcu_data = {
 	.def_calibration = 35000,
 };
 
+static const struct lvts_ctrl_data mt6835_lvts_mcu_data_ctrl[] = {
+	{
+		.lvts_sensor = {
+			{ .dt_id = MT6835_MCU_TS1_0, .cal_offsets = { 6, 7, 0 } },
+			{ .dt_id = MT6835_MCU_TS1_1, .cal_offsets = { 4, 5, 0 } },
+			{ .dt_id = MT6835_MCU_TS1_2, .cal_offsets = { 10, 11, 0 } },
+			{ .dt_id = MT6835_MCU_TS1_3, .cal_offsets = { 8, 9, 0 } },
+		},
+		VALID_SENSOR_MAP(1, 1, 1, 1),
+		.offset = 0x0,
+	},
+	{
+		.lvts_sensor = {
+			{ .dt_id = MT6835_MCU_TS2_0, .cal_offsets = { 14, 15, 0 } },
+			{ .dt_id = MT6835_MCU_TS2_1, .cal_offsets = { 12, 13, 0 } },
+			{ .dt_id = MT6835_MCU_TS2_2, .cal_offsets = { 18, 19, 0 } },
+			{ .dt_id = MT6835_MCU_TS2_3, .cal_offsets = { 16, 17, 0 } },
+		},
+		VALID_SENSOR_MAP(1, 1, 1, 1),
+		.offset = 0x100,
+	}
+};
+
+static const struct lvts_ctrl_data mt6835_lvts_ap_data_ctrl[] = {
+	{
+		.lvts_sensor = {
+			{ .dt_id = MT6835_AP_TS3_0, .cal_offsets = { 22, 23, 0 } },
+			{ .dt_id = MT6835_AP_TS3_1, .cal_offsets = { 20, 21, 0 } },
+		},
+		VALID_SENSOR_MAP(1, 1, 0, 0),
+		.offset = 0x0,
+	},
+	{
+		.lvts_sensor = {
+			{ .dt_id = MT6835_AP_TS4_0, .cal_offsets = { 26, 27, 0 } },
+			{ .dt_id = MT6835_AP_TS4_1, .cal_offsets = { 24, 25, 0 } },
+			{ .dt_id = MT6835_AP_TS4_2, .cal_offsets = { 30, 31, 0 } },
+			{ .dt_id = MT6835_AP_TS4_3, .cal_offsets = { 28, 29, 0 } },
+		},
+		VALID_SENSOR_MAP(1, 1, 1, 1),
+		.offset = 0x100,
+	},
+	{
+		.lvts_sensor = {
+			{ .dt_id = MT6835_AP_TS5_0, .cal_offsets = { 34, 35, 0 } },
+			{ .dt_id = MT6835_AP_TS5_1, .cal_offsets = { 32, 33, 0 } },
+			{ .dt_id = MT6835_AP_TS5_2, .cal_offsets = { 38, 39, 0 } },
+			{ .dt_id = MT6835_AP_TS5_3, .cal_offsets = { 36, 37, 0 } },
+		},
+		VALID_SENSOR_MAP(1, 1, 1, 1),
+		.offset = 0x200,
+	}
+};
+
+static const struct lvts_data mt6835_lvts_mcu_data = {
+	.lvts_ctrl	= mt6835_lvts_mcu_data_ctrl,
+	.conn_cmd	= default_conn_cmds,
+	.init_cmd	= default_init_cmds,
+	.num_lvts_ctrl	= ARRAY_SIZE(mt6835_lvts_mcu_data_ctrl),
+	.num_conn_cmd	= ARRAY_SIZE(default_conn_cmds),
+	.num_init_cmd	= ARRAY_SIZE(default_init_cmds),
+	.temp_factor	= LVTS_COEFF_A_MT8195,
+	.temp_offset	= LVTS_COEFF_B_MT8195,
+	.gt_calib_bit_offset = 24,
+	.def_calibration = 35000,
+	.cal_16bit	= true,
+};
+
+static const struct lvts_data mt6835_lvts_ap_data = {
+	.lvts_ctrl	= mt6835_lvts_ap_data_ctrl,
+	.conn_cmd	= default_conn_cmds,
+	.init_cmd	= default_init_cmds,
+	.num_lvts_ctrl	= ARRAY_SIZE(mt6835_lvts_ap_data_ctrl),
+	.num_conn_cmd	= ARRAY_SIZE(default_conn_cmds),
+	.num_init_cmd	= ARRAY_SIZE(default_init_cmds),
+	.temp_factor	= LVTS_COEFF_A_MT8195,
+	.temp_offset	= LVTS_COEFF_B_MT8195,
+	.gt_calib_bit_offset = 24,
+	.def_calibration = 35000,
+	.cal_16bit	= true,
+};
+
 static const struct lvts_data mt8195_lvts_ap_data = {
 	.lvts_ctrl	= mt8195_lvts_ap_data_ctrl,
 	.conn_cmd	= default_conn_cmds,
@@ -1857,6 +1941,8 @@ static const struct lvts_data mt8195_lvts_ap_data = {
 };
 
 static const struct of_device_id lvts_of_match[] = {
+	{ .compatible = "mediatek,mt6835-lvts-mcu", .data = &mt6835_lvts_mcu_data },
+	{ .compatible = "mediatek,mt6835-lvts-ap", .data = &mt6835_lvts_ap_data },
 	{ .compatible = "mediatek,mt7988-lvts-ap", .data = &mt7988_lvts_ap_data },
 	{ .compatible = "mediatek,mt8186-lvts", .data = &mt8186_lvts_data },
 	{ .compatible = "mediatek,mt8188-lvts-mcu", .data = &mt8188_lvts_mcu_data },

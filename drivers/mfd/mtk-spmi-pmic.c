@@ -158,6 +158,16 @@ static const struct resource mt6369_regulators_resources[] = {
 	DEFINE_RES_IRQ_NAMED(MT6369_IRQ_VAUX18_OC, "VAUX18"),
 };
 
+static const struct resource mt6377_accdet_resources[] = {
+	DEFINE_RES_IRQ_NAMED(MT6377_IRQ_ACCDET, "ACCDET_IRQ"),
+	DEFINE_RES_IRQ_NAMED(MT6377_IRQ_ACCDET_EINT0, "ACCDET_EINT0"),
+	DEFINE_RES_IRQ_NAMED(MT6377_IRQ_ACCDET_EINT1, "ACCDET_EINT1"),
+};
+
+static const struct resource mt6377_rtc_resources[] = {
+	DEFINE_RES_IRQ(MT6377_IRQ_RTC),
+};
+
 static const struct resource mt6377_keys_resources[] = {
 	DEFINE_RES_IRQ_NAMED(MT6377_IRQ_PWRKEY, "powerkey"),
 	DEFINE_RES_IRQ_NAMED(MT6377_IRQ_HOMEKEY, "homekey"),
@@ -305,6 +315,17 @@ static const struct mfd_cell mt6373_devs[] = {
 
 static const struct mfd_cell mt6377_devs[] = {
 	{
+		.name = "mt6377-auxadc",
+		.of_compatible = "mediatek,mt6377-auxadc",
+	}, {
+		.name = "mt6377-accdet",
+		.of_compatible = "mediatek,mt6377-accdet",
+		.num_resources = ARRAY_SIZE(mt6377_accdet_resources),
+		.resources = mt6377_accdet_resources,
+	}, {
+		.name = "mt6377-efuse",
+		.of_compatible = "mediatek,mt6377-efuse",
+	}, {
 		.name = "mt6377-regulator",
 		.num_resources = ARRAY_SIZE(mt6377_regulators_resources),
 		.resources = mt6377_regulators_resources,
@@ -313,6 +334,11 @@ static const struct mfd_cell mt6377_devs[] = {
 		.num_resources = ARRAY_SIZE(mt6377_keys_resources),
 		.resources = mt6377_keys_resources,
 		.of_compatible = "mediatek,mt6377-keys",
+	}, {
+		.name = "mt6377-rtc",
+		.num_resources = ARRAY_SIZE(mt6377_rtc_resources),
+		.resources = mt6377_rtc_resources,
+		.of_compatible = "mediatek,mt6377-rtc",
 	},
 };
 

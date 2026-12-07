@@ -2,3 +2,4 @@
 obj-$(CONFIG_MTK_CMDQ_MBOX_EXT) += cmdq/
 obj-$(CONFIG_MTK_MMINFRA) += mminfra/
 obj-$(CONFIG_MTK_COMBO) += connectivity/
+obj-$(CONFIG_SIMTRAY_STATUS) += simtray/

@@ -19,6 +19,8 @@
 #include <dt-bindings/clock/mt6835-clk.h>
 #include <dt-bindings/gce/mt6835-gce.h>
 #include <dt-bindings/memory/mt6835-larb-port.h>
+#include <dt-bindings/reset/ti-syscon.h>
+#include <dt-bindings/thermal/mediatek,lvts-thermal.h>
 #include "mt6835-pinfunc.h"
 
 / {
@@ -259,9 +261,21 @@
 		};
 
 		infracfg_ao: syscon@10001000 {
-			compatible = "mediatek,mt6835-infracfg_ao", "syscon";
+			compatible = "mediatek,mt6835-infracfg_ao",
+				     "syscon", "simple-mfd";
 			reg = <0 0x10001000 0 0x1000>;
 			#clock-cells = <1>;
+
+			infracfg_rst: reset-controller {
+				compatible = "ti,syscon-reset";
+				#reset-cells = <1>;
+				ti,reset-bits = <
+					0xf50 15 0xf54 15 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 0: lvts_ap */
+					0xf20 19 0xf24 19 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 1: lvts_mcu */
+				>;
+			};
 		};
 
 		pio: pinctrl@10005000 {
@@ -1361,6 +1375,55 @@
 			clocks = <&dispsys_config CLK_MM_DISP_WDMA0>;
 		};
 
+		efuse: efuse@11c10000 {
+			compatible = "mediatek,efuse";
+			reg = <0 0x11c10000 0 0x10000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			efuse_segment: segment@1c {
+				reg = <0x1c 0x4>;
+			};
+
+			u3_phy_data: u3-phy-data@1ac {
+				reg = <0x1ac 0x4>;
+			};
+
+			u2_phy_data: u2-phy-data@1b0 {
+				reg = <0x1b0 0x4>;
+			};
+
+			lvts_e_data1: data1@1d0 {
+				reg = <0x1d0 0x10>;
+			};
+
+			lvts_e_data2: data2@2f8 {
+				reg = <0x2f8 0x38>;
+			};
+		};
+
+		lvts_ap: thermal-sensor@10315000 {
+			compatible = "mediatek,mt6835-lvts-ap";
+			reg = <0 0x10315000 0 0x1000>;
+			interrupts = <GIC_SPI 218 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&infracfg_ao CLK_IFRAO_THERM>;
+			resets = <&infracfg_rst 0>;
+			nvmem-cells = <&lvts_e_data1>, <&lvts_e_data2>;
+			nvmem-cell-names = "e_data1", "e_data2";
+			#thermal-sensor-cells = <1>;
+		};
+
+		lvts_mcu: thermal-sensor@10316000 {
+			compatible = "mediatek,mt6835-lvts-mcu";
+			reg = <0 0x10316000 0 0x1000>;
+			interrupts = <GIC_SPI 219 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&infracfg_ao CLK_IFRAO_THERM>;
+			resets = <&infracfg_rst 1>;
+			nvmem-cells = <&lvts_e_data1>, <&lvts_e_data2>;
+			nvmem-cell-names = "e_data1", "e_data2";
+			#thermal-sensor-cells = <1>;
+		};
+
 		mtk_leds: mtk_leds {
 			compatible = "mediatek,disp-leds";
 
@@ -1371,6 +1434,124 @@
 				max-hw-brightness = <2047>;
 				led_mode = <4>;
 			};
+		};
+	};
+
+	thermal_zones: thermal-zones {
+		cpu-big0-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_0>;
+
+			trips {
+				cpu_big0_crit: trip-crit {
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+		};
+
+		cpu-big1-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_1>;
+		};
+
+		cpu-big2-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_2>;
+		};
+
+		cpu-big3-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_3>;
+		};
+
+		cpu-little0-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_0>;
+		};
+
+		cpu-little1-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_1>;
+		};
+
+		cpu-little2-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_2>;
+		};
+
+		cpu-little3-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_3>;
+		};
+
+		gpu0-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS3_0>;
+		};
+
+		gpu1-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS3_1>;
+		};
+
+		soc0-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS4_0>;
+		};
+
+		soc1-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS4_1>;
+		};
+
+		soc2-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS4_2>;
+		};
+
+		soc3-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS4_3>;
+		};
+
+		md0-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS5_0>;
+		};
+
+		md1-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS5_1>;
+		};
+
+		md2-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS5_2>;
+		};
+
+		md3-thermal {
+			polling-delay = <1000>;
+			polling-delay-passive = <250>;
+			thermal-sensors = <&lvts_ap MT6835_AP_TS5_3>;
 		};
 	};
 };

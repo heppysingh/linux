@@ -1105,6 +1105,15 @@ config CHARGER_CLASS
 	  MediaTek charger device class (charger_device / charger_ops)
 	  used by the MTK charger stack.
 
+config CHARGER_SC8989X
+	tristate "Southchip SC8989X / BQ25891H charger driver"
+	depends on I2C
+	select CHARGER_CLASS
+	select REGMAP_I2C
+	help
+	  This enables support for Southchip SC89890H/SC89890W/SC89895/SC8950
+	  switching battery charger and OTG boost controller.
+
 
 config MT6375_CHARGER
 	tristate "MediaTek MT6375 charger"

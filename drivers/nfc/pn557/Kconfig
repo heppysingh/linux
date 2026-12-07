@@ -1,0 +1,7 @@
+config NXP_NFC_SN1XX
+	bool "Nxp NFC sn1xx Controller"
+	depends on I2C
+
+config NXP_NFC_PN8XT
+	bool "Nxp NFC pn8xt Controller"
+	depends on I2C
