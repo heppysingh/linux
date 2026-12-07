@@ -563,7 +563,6 @@ static void fs15xx_boost_mode(bool on)
 		gpio_set_value(fs15xx->gpio_mod, state);
 	}
 }
-EXPORT_SYMBOL(fs15xx_boost_mode);
 
 #ifdef FS15XX_USE_HRTIMER
 static enum hrtimer_restart fs15xx_timer_callback(struct hrtimer *timer)

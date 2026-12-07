@@ -16,8 +16,18 @@
 #undef pr_fmt
 #define pr_fmt(fmt) KBUILD_MODNAME " %s(%d) :" fmt, __func__, __LINE__
 
-extern int __weak mtk_drm_gateic_set_backlight(unsigned int level, char func);
-extern int __weak _gate_ic_backlight_set(unsigned int brightness);
+int mtk_drm_gateic_set_backlight(unsigned int level, char func);
+int _gate_ic_backlight_set(unsigned int brightness);
+
+int __weak mtk_drm_gateic_set_backlight(unsigned int level, char func)
+{
+	return 0;
+}
+
+int __weak _gate_ic_backlight_set(unsigned int brightness)
+{
+	return 0;
+}
 
 struct mt_leds_disp {
 	int num_leds;

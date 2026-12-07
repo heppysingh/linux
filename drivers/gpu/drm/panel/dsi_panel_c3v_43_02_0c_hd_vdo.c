@@ -512,7 +512,7 @@ static struct mtk_panel_params ext_params = {
 };
 #endif
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;
@@ -665,7 +665,7 @@ static struct LCM_setting_table hbm_setting_off[] = {
 	{0x51, 02, {0x06,0x28}},
 };
 
-int lcm_hbm_control_lc(struct drm_panel *panel, int mode)
+static int lcm_hbm_control_lc(struct drm_panel *panel, int mode)
 {
 
 	struct lcm *ctx = panel_to_lcm(panel);
@@ -733,7 +733,7 @@ static struct LCM_setting_table cabc_setting_still[] = {
 	{0x55, 01, {0x03}},
 };
 
-int lcm_cabc_control_lc(struct drm_panel *panel, int mode)
+static int lcm_cabc_control_lc(struct drm_panel *panel, int mode)
 {
 
 	struct lcm *ctx = panel_to_lcm(panel);

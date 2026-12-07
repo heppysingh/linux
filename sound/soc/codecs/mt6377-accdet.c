@@ -686,7 +686,6 @@ static int mt6377_accdet_read_audio_res(unsigned int res_value)
 
 	return RET_GT_5K;
 }
-EXPORT_SYMBOL_GPL(mt6377_accdet_read_audio_res);
 
 static u64 accdet_get_current_time(void)
 {

@@ -38,6 +38,11 @@
 #define ESD_TRY_CNT 5
 #define ESD_CHECK_PERIOD 2000 /* ms */
 
+bool nvt_ts_esd_resume_probe;
+EXPORT_SYMBOL(nvt_ts_esd_resume_probe);
+int (*lcd_nvt_ts_esd_resume)(void);
+EXPORT_SYMBOL(lcd_nvt_ts_esd_resume);
+
 #ifdef CONFIG_MI_DISP_ESD_CHECK
 #define ESD_CHECK_IRQ_PERIOD 10 /* ms */
 #endif
@@ -604,11 +609,16 @@ static int mtk_drm_esd_check_worker_kthread(void *data)
 			break;
 		} else if (recovery_flg) {
 			DDPINFO("[ESD] esd recovery success\n");
-			recovery_flg = 0;
 		}
 		mtk_drm_trace_end();
 		DDP_MUTEX_UNLOCK(&mtk_crtc->lock, __func__, __LINE__);
 		mutex_unlock(&private->commit.lock);
+
+		if (recovery_flg) {
+			recovery_flg = 0;
+			if (nvt_ts_esd_resume_probe && lcd_nvt_ts_esd_resume)
+				(*lcd_nvt_ts_esd_resume)();
+		}
 
 		/* 2. other check & recovery */
 		if (kthread_should_stop())

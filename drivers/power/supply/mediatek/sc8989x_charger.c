@@ -87,6 +87,15 @@ enum sc8989x_vbus_stat {
     VBUS_STAT_PD,
 };
 
+typedef struct touchscreen_usb_plugin_data {
+    bool valid;
+    bool usb_plugged_in;
+    void (*event_callback)(void);
+} touchscreen_usb_plugin_data_t;
+
+touchscreen_usb_plugin_data_t g_touchscreen_usb_pulgin = {0};
+EXPORT_SYMBOL(g_touchscreen_usb_pulgin);
+
 enum sc8989x_chg_stat {
     CHG_STAT_NOT_CHARGE = 0,
     CHG_STAT_PRE_CHARGE,
@@ -2350,6 +2359,10 @@ static irqreturn_t sc8989x_irq_handler(int irq, void *data)
     }
     prev_vbus_gd = sc->vbus_good;
     sc->vbus_good = ! !reg_val;
+
+    g_touchscreen_usb_pulgin.usb_plugged_in = sc->vbus_good;
+    if (g_touchscreen_usb_pulgin.valid && g_touchscreen_usb_pulgin.event_callback)
+        g_touchscreen_usb_pulgin.event_callback();
 
     if (!prev_vbus_gd && sc->vbus_good) {
         dev_err(sc->dev, "%s: enter sc8989x_inserted_irq\n", __func__);
