@@ -1733,6 +1733,19 @@ static const struct mtk_disp_wdma_data mt6855_wdma_driver_data = {
 	.is_support_34bits = false,
 };
 
+static const struct mtk_disp_wdma_data mt6835_wdma_driver_data = {
+	.fifo_size_1plane = 766,
+	.fifo_size_uv_1plane = 29,
+	.fifo_size_2plane = 506,
+	.fifo_size_uv_2plane = 253,
+	.fifo_size_3plane = 503,
+	.fifo_size_uv_3plane = 125,
+	.sodi_config = mt6835_mtk_sodi_config,
+	.support_shadow = false,
+	.need_bypass_shadow = true,
+	.is_support_34bits = true,
+};
+
 static const struct mtk_disp_wdma_data mt6983_wdma_driver_data = {
 	.fifo_size_1plane = 905,
 	.fifo_size_uv_1plane = 29,
@@ -1784,6 +1797,8 @@ static const struct of_device_id mtk_disp_wdma_driver_dt_match[] = {
 	 .data = &mt6895_wdma_driver_data},
 	{.compatible = "mediatek,mt6855-disp-wdma",
 	 .data = &mt6855_wdma_driver_data},
+	{.compatible = "mediatek,mt6835-disp-wdma",
+	 .data = &mt6835_wdma_driver_data},
 	{},
 };
 MODULE_DEVICE_TABLE(of, mtk_disp_wdma_driver_dt_match);

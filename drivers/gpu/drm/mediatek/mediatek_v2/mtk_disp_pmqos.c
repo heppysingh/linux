@@ -206,6 +206,16 @@ int mtk_disp_set_hrt_bw(struct mtk_drm_crtc *mtk_crtc, unsigned int bw)
 	if (priv->data->mmsys_id == MMSYS_MT6895) {
 		if (mtk_disp_check_segment(mtk_crtc, priv) == false)
 			tmp = 1;
+	} else if (priv->data->mmsys_id == MMSYS_MT6835 && priv->seg_id == 1) {
+		int hact = mtk_crtc->base.state->adjusted_mode.hdisplay;
+		int vact = mtk_crtc->base.state->adjusted_mode.vdisplay;
+		int bpc = mtk_crtc->bpc;
+
+		if (!(hact <= 800 && vact <= 1700 && bpc <= 8)) {
+			mtk_icc_set_bw(priv->hrt_bw_request, 0, MBps_to_icc(1));
+			DRM_MMP_MARK(hrt_bw, 0, 1);
+			return 0;
+		}
 	}
 
 	mtk_icc_set_bw(priv->hrt_bw_request, 0, MBps_to_icc(tmp));

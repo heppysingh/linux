@@ -3324,6 +3324,127 @@ static const struct mtk_mmsys_driver_data mt6855_mmsys_driver_data = {
 	.bypass_infra_ddr_control = true,
 };
 
+static const enum mtk_ddp_comp_id mt6835_mtk_ddp_main[] = {
+	DDP_COMPONENT_OVL1_2L,
+	DDP_COMPONENT_OVL0, DDP_COMPONENT_MAIN_OVL_DISP_PQ0_VIRTUAL,
+	DDP_COMPONENT_PQ0_RDMA0_POS_VIRTUAL, DDP_COMPONENT_RDMA0,
+	DDP_COMPONENT_TDSHP_VIRTUAL0, DDP_COMPONENT_COLOR0, DDP_COMPONENT_CCORR0,
+	DDP_COMPONENT_AAL0, DDP_COMPONENT_GAMMA0, DDP_COMPONENT_POSTMASK0,
+	DDP_COMPONENT_DITHER0, DDP_COMPONENT_SPR0_VIRTUAL,
+	DDP_COMPONENT_PQ0_VIRTUAL, DDP_COMPONENT_MAIN0_VIRTUAL,
+	DDP_COMPONENT_MAIN0_TX_VIRTUAL0,
+	DDP_COMPONENT_DSI0,
+	DDP_COMPONENT_PWM0,
+};
+
+static const enum mtk_ddp_comp_id mt6835_mtk_ddp_third[] = {
+	DDP_COMPONENT_OVL1_2L,
+	DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL,
+	DDP_COMPONENT_WDMA0,
+};
+
+static const struct mtk_addon_module_data mt6835_addon_rsz_data[] = {
+	{DISP_RSZ, ADDON_BETWEEN, DDP_COMPONENT_OVL1_2L},
+};
+
+static const struct mtk_addon_scenario_data mt6835_addon_main[ADDON_SCN_NR] = {
+		[NONE] = {
+				.module_num = 0,
+				.hrt_type = HRT_TB_TYPE_GENERAL1,
+		},
+		[ONE_SCALING] = {
+				.module_num = ARRAY_SIZE(mt6835_addon_rsz_data),
+				.module_data = mt6835_addon_rsz_data,
+				.hrt_type = HRT_TB_TYPE_RPO_L0,
+		},
+		[TWO_SCALING] = {
+				.module_num = ARRAY_SIZE(mt6835_addon_rsz_data),
+				.module_data = mt6835_addon_rsz_data,
+				.hrt_type = HRT_TB_TYPE_GENERAL1,
+		},
+};
+
+static const struct mtk_addon_scenario_data mt6835_addon_ext[ADDON_SCN_NR] = {
+	[NONE] = {
+		.module_num = 0,
+		.hrt_type = HRT_TB_TYPE_GENERAL0,
+	},
+	[TRIPLE_DISP] = {
+		.module_num = 0,
+		.hrt_type = HRT_TB_TYPE_GENERAL0,
+	},
+};
+
+static const struct mtk_crtc_path_data mt6835_mtk_main_path_data = {
+	.path[DDP_MAJOR][0] = mt6835_mtk_ddp_main,
+	.path_len[DDP_MAJOR][0] = ARRAY_SIZE(mt6835_mtk_ddp_main),
+	.path_req_hrt[DDP_MAJOR][0] = true,
+	.wb_path[DDP_MAJOR] = NULL,
+	.wb_path_len[DDP_MAJOR] = 0,
+	.path[DDP_MINOR][0] = NULL,
+	.path_len[DDP_MINOR][0] = 0,
+	.path_req_hrt[DDP_MINOR][0] = false,
+	.path[DDP_MINOR][1] = NULL,
+	.path_len[DDP_MINOR][1] = 0,
+	.path_req_hrt[DDP_MINOR][1] = true,
+	.addon_data = mt6835_addon_main,
+};
+
+static const struct mtk_crtc_path_data mt6835_mtk_ext_path_data = {
+	.path[DDP_MAJOR][0] = mt6835_mtk_ddp_third,
+	.path_len[DDP_MAJOR][0] = ARRAY_SIZE(mt6835_mtk_ddp_third),
+	.addon_data = mt6835_addon_ext,
+};
+
+static const struct mtk_crtc_path_data mt6835_mtk_third_path_data = {
+	.path[DDP_MAJOR][0] = mt6835_mtk_ddp_third,
+	.path_len[DDP_MAJOR][0] = ARRAY_SIZE(mt6835_mtk_ddp_third),
+	.addon_data = mt6835_addon_ext,
+};
+
+static const struct mtk_session_mode_tb mt6835_mode_tb[MTK_DRM_SESSION_NUM] = {
+		[MTK_DRM_SESSION_DL] = {
+				.en = 1,
+				.ddp_mode = {DDP_MAJOR, DDP_NO_USE, DDP_MAJOR},
+			},
+		[MTK_DRM_SESSION_DOUBLE_DL] = {
+				.en = 1,
+				.ddp_mode = {DDP_MAJOR, DDP_MAJOR, DDP_MAJOR},
+			},
+		[MTK_DRM_SESSION_DC_MIRROR] = {
+				.en = 1,
+				.ddp_mode = {DDP_MINOR, DDP_MAJOR, DDP_NO_USE},
+			},
+		[MTK_DRM_SESSION_TRIPLE_DL] = {
+				.en = 0,
+				.ddp_mode = {DDP_MAJOR, DDP_MINOR, DDP_MAJOR},
+			},
+};
+
+static const struct mtk_fake_eng_reg mt6835_fake_eng_reg[] = {
+	{.CG_idx = 0, .CG_bit = 3, .share_port = false},
+	{.CG_idx = 0, .CG_bit = 6, .share_port = false},
+};
+
+static const struct mtk_fake_eng_data mt6835_fake_eng_data = {
+	.fake_eng_num = ARRAY_SIZE(mt6835_fake_eng_reg),
+	.fake_eng_reg = mt6835_fake_eng_reg,
+};
+
+static const struct mtk_mmsys_driver_data mt6835_mmsys_driver_data = {
+	.main_path_data = &mt6835_mtk_main_path_data,
+	.ext_path_data = &mt6835_mtk_ext_path_data,
+	.third_path_data = &mt6835_mtk_third_path_data,
+	.fake_eng_data = &mt6835_fake_eng_data,
+	.mmsys_id = MMSYS_MT6835,
+	.mode_tb = mt6835_mode_tb,
+	.sodi_config = mt6835_mtk_sodi_config,
+	.has_smi_limitation = false,
+	.doze_ctrl_pmic = true,
+	.can_compress_rgb565 = true,
+	.bypass_infra_ddr_control = true,
+};
+
 #ifdef MTK_DRM_FENCE_SUPPORT
 void mtk_drm_suspend_release_present_fence(struct device *dev,
 					   unsigned int index)
@@ -4513,6 +4634,9 @@ void xaga_dump_disp(const char *stage)
 	static const char *oname[3] = { "OVL0", "OVL0_2L", "OVL1_2L" };
 	int i;
 
+	if (of_machine_is_compatible("mediatek,mt6835"))
+		return;
+
 	mx = ioremap(0x14000000, 0x4000);
 	mu = ioremap(0x14001000, 0x1000);
 	rd0 = ioremap(0x14006000, 0x1000);
@@ -4768,7 +4892,7 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 	mtk_drm_init_dummy_table(private);
 
 	pr_err("XAGA-STAGE kms_init: BEFORE first_enable (LK handoff state)\n");
-	{
+	if (!of_machine_is_compatible("mediatek,mt6835")) {
 		void __iomem *dsc = ioremap(0x14015000, 0x1000);
 		void __iomem *dsi = ioremap(0x14017000, 0x1000);
 
@@ -5481,6 +5605,32 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
 	 .data = (void *)MTK_MMLSYS_BYPASS},
 	{.compatible = "mediatek,mt6895-disp-inlinerotate",
 	 .data = (void *)MTK_DISP_INLINE_ROTATE},
+	{.compatible = "mediatek,mt6835-disp-ovl",
+	 .data = (void *)MTK_DISP_OVL},
+	{.compatible = "mediatek,mt6835-disp-rdma",
+	 .data = (void *)MTK_DISP_RDMA},
+	{.compatible = "mediatek,mt6835-disp-wdma",
+	 .data = (void *)MTK_DISP_WDMA},
+	{.compatible = "mediatek,mt6835-disp-ccorr",
+	 .data = (void *)MTK_DISP_CCORR},
+	{.compatible = "mediatek,mt6835-disp-color",
+	 .data = (void *)MTK_DISP_COLOR},
+	{.compatible = "mediatek,mt6835-disp-aal",
+	 .data = (void *)MTK_DISP_AAL},
+	{.compatible = "mediatek,mt6835-disp-gamma",
+	 .data = (void *)MTK_DISP_GAMMA},
+	{.compatible = "mediatek,mt6835-disp-dither",
+	 .data = (void *)MTK_DISP_DITHER},
+	{.compatible = "mediatek,mt6835-dsi",
+	 .data = (void *)MTK_DSI},
+	{.compatible = "mediatek,mt6835-disp-mutex",
+	 .data = (void *)MTK_DISP_MUTEX},
+	{.compatible = "mediatek,mt6835-disp-pwm",
+	 .data = (void *)MTK_DISP_PWM},
+	{.compatible = "mediatek,mt6835-disp-rsz",
+	 .data = (void *)MTK_DISP_RSZ},
+	{.compatible = "mediatek,mt6835-disp-postmask",
+	 .data = (void *)MTK_DISP_POSTMASK},
 	{} };
 
 static struct disp_iommu_device disp_iommu;
@@ -5627,7 +5777,8 @@ static int mtk_drm_probe(struct platform_device *pdev)
 	else
 		disp_helper_set_stage(DISP_HELPER_STAGE_BRING_UP);
 
-	if (private->data->mmsys_id == MMSYS_MT6895) {
+	if (private->data->mmsys_id == MMSYS_MT6895 ||
+	    private->data->mmsys_id == MMSYS_MT6835) {
 		if (mtk_drm_get_segment_id(pdev, private))
 			DDPPR_ERR("%s, segment get fail\n", __func__);
 	}
@@ -6008,6 +6159,8 @@ static const struct of_device_id mtk_drm_of_ids[] = {
 	 .data = &mt6879_mmsys_driver_data},
 	{.compatible = "mediatek,mt6855-mmsys",
 	 .data = &mt6855_mmsys_driver_data},
+	{.compatible = "mediatek,mt6835-mmsys",
+	 .data = &mt6835_mmsys_driver_data},
 	{} };
 
 static struct platform_driver mtk_drm_platform_driver = {

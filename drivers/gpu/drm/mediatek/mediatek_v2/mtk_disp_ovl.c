@@ -32,6 +32,7 @@
 #include "mtk_layer_layout_trace.h"
 #include "mtk_drm_mmp.h"
 #include "mtk_drm_gem.h"
+#include "mtk_drm_assert.h"
 
 #include "slbc_ops.h"
 #include "../mml/mtk-mml.h"
@@ -217,6 +218,7 @@ int mtk_dprec_mmp_dump_ovl_layer(struct mtk_plane_state *plane_state);
 #define DISP_REG_OVL_CLRFMT_EXT (0x2D0UL)
 #define FLD_Ln_CLRFMT_NB(n) REG_FLD_MSB_LSB((n)*4 + 1, (n)*4)
 #define FLD_ELn_CLRFMT_NB(n) REG_FLD_MSB_LSB((n)*4 + 17, (n)*4 + 16)
+#define DISP_REG_OVL_WCG_CFG0 (0x2D4UL)
 #define DISP_REG_OVL_WCG_CFG1 (0x2D8UL)
 #define FLD_Ln_IGAMMA_EN(n) REG_FLD_MSB_LSB((n)*4, (n)*4)
 #define FLD_Ln_CSC_EN(n) REG_FLD_MSB_LSB((n)*4 + 1, (n)*4 + 1)
@@ -349,6 +351,12 @@ int mtk_dprec_mmp_dump_ovl_layer(struct mtk_plane_state *plane_state);
 #define MT6879_OVL0_AID_SEL	(0xB00UL)
 #define MT6879_OVL0_2L_AID_SEL	(0xB04UL)
 #define MT6879_OVL0_2L_NWCG_AID_SEL (0xB0CUL)
+
+#define MT6835_OVL0_AID_SEL		(0xB00UL)
+#define MT6835_OVL0_2L_AID_SEL		(0xB04UL)
+#define MT6835_OVL1_2L_AID_SEL		(0xB08UL)
+#define MT6835_OVL0_2L_NWCG_AID_SEL	(0xB0CUL)
+#define MT6835_OVL1_2L_NWCG_AID_SEL	(0xB10UL)
 
 #define SMI_LARB_NON_SEC_CON        0x380
 
@@ -605,6 +613,62 @@ unsigned int mtk_ovl_aid_sel_MT6879(struct mtk_ddp_comp *comp)
 		DDPPR_ERR("%s invalid ovl module=%d\n", __func__, comp->id);
 		return 0;
 	}
+}
+
+resource_size_t mtk_ovl_mmsys_mapping_MT6835(struct mtk_ddp_comp *comp)
+{
+	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
+
+	switch (comp->id) {
+	case DDP_COMPONENT_OVL0:
+	case DDP_COMPONENT_OVL0_2L:
+	case DDP_COMPONENT_OVL1_2L:
+	case DDP_COMPONENT_OVL0_2L_NWCG:
+	case DDP_COMPONENT_OVL1_2L_NWCG:
+		return priv->config_regs_pa;
+	default:
+		DDPINFO("%s invalid ovl module=%d\n", __func__, comp->id);
+		return 0;
+	}
+}
+
+static unsigned int mtk_ovl_aid_sel_MT6835(struct mtk_ddp_comp *comp)
+{
+	switch (comp->id) {
+	case DDP_COMPONENT_OVL0:
+		return MT6835_OVL0_AID_SEL;
+	case DDP_COMPONENT_OVL0_2L:
+		return MT6835_OVL0_2L_AID_SEL;
+	case DDP_COMPONENT_OVL1_2L:
+		return MT6835_OVL1_2L_AID_SEL;
+	case DDP_COMPONENT_OVL0_2L_NWCG:
+		return MT6835_OVL0_2L_NWCG_AID_SEL;
+	case DDP_COMPONENT_OVL1_2L_NWCG:
+		return MT6835_OVL1_2L_NWCG_AID_SEL;
+	default:
+		DDPINFO("%s invalid ovl module=%d\n", __func__, comp->id);
+		return 0;
+	}
+}
+
+static int mtk_ovl_y2r_clamp(struct mtk_ddp_comp *comp, unsigned int idx,
+			     unsigned int ext_idx, struct cmdq_pkt *handle)
+{
+	struct drm_crtc *crtc = &comp->mtk_crtc->base;
+
+	if (!(mtk_drm_dal_enable() && drm_crtc_index(crtc) == 0))
+		return 0;
+
+	if (ext_idx != LYE_NORMAL) {
+		cmdq_pkt_write(handle, comp->cmdq_base,
+			       comp->regs_pa + DISP_REG_OVL_WCG_CFG0,
+			       BIT(ext_idx), BIT(ext_idx));
+	} else {
+		cmdq_pkt_write(handle, comp->cmdq_base,
+			       comp->regs_pa + DISP_REG_OVL_WCG_CFG0,
+			       BIT(idx), BIT(idx));
+	}
+	return 0;
 }
 
 int mtk_ovl_aid_bit(struct mtk_ddp_comp *comp, bool is_ext, int id)
@@ -1677,6 +1741,13 @@ static void mtk_ovl_layer_config(struct mtk_ddp_comp *comp, unsigned int idx,
 
 	if (!pending->enable)
 		mtk_ovl_layer_off(comp, lye_idx, ext_lye_idx, handle);
+	if (comp->mtk_crtc && comp->mtk_crtc->base.dev) {
+		struct mtk_drm_private *priv =
+			comp->mtk_crtc->base.dev->dev_private;
+
+		if (priv && priv->data->mmsys_id == MMSYS_MT6835)
+			mtk_ovl_y2r_clamp(comp, lye_idx, ext_lye_idx, handle);
+	}
 
 	mtk_ovl_color_manage(comp, idx, state, handle);
 
@@ -3999,6 +4070,35 @@ static const struct compress_info compr_info_mt6855  = {
 	.l_config = &compr_l_config_PVRIC_V3_1,
 };
 
+static const struct compress_info compr_info_mt6835  = {
+	.name = "AFBC_V1_2_MTK_1",
+	.l_config = &compr_l_config_AFBC_V1_2,
+};
+
+static const struct mtk_disp_ovl_data mt6835_ovl_driver_data = {
+	.addr = DISP_REG_OVL_ADDR_BASE,
+	.el_addr_offset = 0x10,
+	.el_hdr_addr = 0xfb4,
+	.el_hdr_addr_offset = 0x10,
+	.fmt_rgb565_is_0 = true,
+	.fmt_uyvy = 4U << 12,
+	.fmt_yuyv = 5U << 12,
+	.compr_info = &compr_info_mt6835,
+	.support_shadow = false,
+	.need_bypass_shadow = false,
+	.preultra_th_dc = 0xe0,
+	.fifo_size = 288,
+	.issue_req_th_dl = 191,
+	.issue_req_th_dc = 31,
+	.issue_req_th_urg_dl = 95,
+	.issue_req_th_urg_dc = 31,
+	.greq_num_dl = 0xbbbb,
+	.is_support_34bits = true,
+	.aid_sel_mapping = &mtk_ovl_aid_sel_MT6835,
+	.mmsys_mapping = &mtk_ovl_mmsys_mapping_MT6835,
+	.source_bpc = 8,
+};
+
 static const struct mtk_disp_ovl_data mt6855_ovl_driver_data = {
 	.addr = DISP_REG_OVL_ADDR_BASE,
 	.el_addr_offset = 0x10,
@@ -4057,6 +4157,8 @@ static const struct of_device_id mtk_disp_ovl_driver_dt_match[] = {
 	 .data = &mt6879_ovl_driver_data},
 	{.compatible = "mediatek,mt6855-disp-ovl",
 	 .data = &mt6855_ovl_driver_data},
+	{.compatible = "mediatek,mt6835-disp-ovl",
+	 .data = &mt6835_ovl_driver_data},
 	{},
 };
 MODULE_DEVICE_TABLE(of, mtk_disp_ovl_driver_dt_match);

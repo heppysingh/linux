@@ -1825,6 +1825,176 @@ same with 6873
 #define MT6855_MUTEX_SOF_DSI0 1
 #define MT6855_MUTEX_EOF_DSI0 (MT6855_MUTEX_SOF_DSI0 << 6)
 
+#define MT6835_MMSYS_OVL_CON 0xF08
+	#define MT6835_DISP_OVL0_GO_BLEND            BIT(0)
+	#define MT6835_DISP_OVL0_GO_BG               BIT(1)
+	#define MT6835_DISP_OVL0_2L_GO_BLEND         BIT(2)
+	#define MT6835_DISP_OVL0_2L_GO_BG            BIT(3)
+	#define MT6835_DISP_OVL1_2L_GO_BLEND         BIT(4)
+	#define MT6835_DISP_OVL1_2L_GO_BG            BIT(5)
+
+#define MT6835_DISP_OVL0_UFOD_SEL                                0xF0C
+	#define MT6835_DISP_OVL0_UFOD_FROM_DISP_RSZ0_MAIN_OVL_SOUT   (0)
+	#define MT6835_DISP_OVL0_UFOD_FROM_DISP_DMDP_MAIN_OVL_SOUT   (1)
+
+#define MT6835_DISP_RSZ0_SEL                                0xF24
+	#define MT6835_DISP_RSZ0_FROM_DISP_OVL1_2L_BLEND_MOUT   (1)
+	#define MT6835_DISP_RSZ0_FROM_DISP_OVL0_BLEND_MOUT      (2)
+	#define MT6835_DISP_RSZ0_FROM_DISP_OVL1_2L              (4)
+	#define MT6835_DISP_RSZ0_FROM_DISP_OVL0                 (5)
+
+#define MT6835_DISP_MAIN_OVL_DISP_WDMA_SEL                                0xF2C
+	#define MT6835_DISP_MAIN_OVL_DISP_WDMA_FROM_DISP_RSZ0_MOUT            (0)
+	#define MT6835_DISP_MAIN_OVL_DISP_WDMA_FROM_DISP_OVL1_2L_BLEND_MOUT   (2)
+	#define MT6835_DISP_MAIN_OVL_DISP_WDMA_FROM_DISP_OVL0_BLEND_MOUT      (3)
+
+#define MT6835_DISP_MAIN_OVL_DISP_UFBC_WDMA_SEL                                0xF30
+	#define MT6835_DISP_MAIN_OVL_DISP_UFBC_WDMA_FROM_DISP_RSZ0_MOUT            (0)
+	#define MT6835_DISP_MAIN_OVL_DISP_UFBC_WDMA_FROM_DISP_OVL1_2L_BLEND_MOUT   (2)
+	#define MT6835_DISP_MAIN_OVL_DISP_UFBC_WDMA_FROM_DISP_OVL0_BLEND_MOUT      (3)
+
+#define MT6835_DISP_MAIN_OVL_DISP_PQ0_SEL                                0xF34
+	#define MT6835_DISP_MAIN_OVL_DISP_PQ0_FROM_DISP_RSZ0_MOUT            (0)
+	#define MT6835_DISP_MAIN_OVL_DISP_PQ0_FROM_DISP_OVL1_2L_BLEND_MOUT   (2)
+	#define MT6835_DISP_MAIN_OVL_DISP_PQ0_FROM_DISP_OVL0_BLEND_MOUT      (3)
+
+#define MT6835_DISP_PQ0_SEL                                   0xF38
+	#define MT6835_DISP_PQ0_FROM_DISP_MAIN_OVL_DISP_PQ0_SEL   (1)
+
+#define MT6835_DISP_RDMA0_SEL                            0xF3C
+	#define MT6835_DISP_RDMA0_FROM_DISP_DSI0_SEL         (0)
+	#define MT6835_DISP_RDMA0_FROM_DISP_RDMA0_POS_MOUT   (1)
+
+#define MT6835_DISP_RDMA0_POS_SEL                                   0xF40
+	#define MT6835_DISP_RDMA0_POS_FROM_DISP_RDMA0_POS_MOUT   (0)
+	#define MT6835_DISP_RDMA0_POS_FROM_DISP_RDMA0_SOUT       (1)
+
+#define MT6835_DISP_COLOR0_SEL                         0xF48
+	#define MT6835_DISP_COLOR0_FROM_DISP_TDSHP0_SOUT   (1)
+
+#define MT6835_DISP_MDP_AAL0_SEL                         0xF4C
+	#define MT6835_DISP_MDP_AAL0_FROM_DISP_CCORR0_SOUT   (0)
+
+#define MT6835_DISP_DSC_WRAP0_L_SEL                      0xF68
+	#define MT6835_DISP_DSC_WRAP0_L_FROM_DISP_PQ0_SOUT   (0)
+
+#define MT6835_DISP_WDMA0_SEL                                     0xF70
+	#define MT6835_DISP_WDMA0_FROM_DISP_MAIN_OVL_DISP_WDMA_SEL    (1)
+	#define MT6835_DISP_WDMA0_FROM_DISP_SPR0_VIRTUAL              (2)
+
+#define MT6835_DISP_UFBC_WDMA0_SEL                                         0xF74
+	#define MT6835_DISP_UFBC_WDMA0_FROM_DISP_MAIN_OVL_DISP_UFBC_WDMA_SEL   (1)
+	#define MT6835_DISP_UFBC_WDMA0_FROM_DISP_SPR0_VIRTUAL                  (2)
+
+#define MT6835_DISP_MAIN0_SEL                          0xF78
+	#define MT6835_DISP_MAIN0_FROM_DISP_PQ0_SOUT                   (1)
+	#define MT6835_DISP_MAIN0_FROM_DISP_DSC_WRAP0_MOUT             (3)
+
+#define MT6835_DISP_DSI0_SEL                           0xF84
+	#define MT6835_DISP_DSI0_FROM_DISP_RDMA0_OUT_RELAY             (0)
+	#define MT6835_DISP_DSI0_FROM_DISP_MAIN0_SOUT                  (1)
+
+#define MT6835_DISP_RSZ0_MAIN_OVL_SOUT_SEL                            0xF8C
+	#define MT6835_DISP_RSZ0_MAIN_OVL_SOUT_TO_DISP_OVL1_2L_UFOD_SEL   (1)
+	#define MT6835_DISP_RSZ0_MAIN_OVL_SOUT_TO_DISP_OVL0_UFOD_SEL      (2)
+
+#define MT6835_DISP_RDMA0_SOUT_SEL                           0xF98
+	#define MT6835_DISP_RDMA0_SOUT_TO_DISP_DSI0_SEL          (0)
+	#define MT6835_DISP_RDMA0_SOUT_TO_DISP_TDSHP0            (1)
+
+#define MT6835_DISP_TDSHP0_SOUT_SEL                      0xF9C
+	#define MT6835_DISP_TDSHP0_SOUT_TO_DISP_COLOR0_SEL   (1)
+
+#define MT6835_DISP_CCORR0_SOUT_SEL                        0xFA4
+	#define MT6835_DISP_CCORR0_SOUT_TO_DISP_MDP_AAL0_SEL   (0)
+
+#define MT6835_DISP_PQ0_SOUT_SEL                           0xFAC
+	#define MT6835_DISP_PQ0_SOUT_TO_DISP_MAIN0_SEL         (1)
+
+#define MT6835_DISP_MAIN0_SOUT_SEL                          0xFBC
+	#define MT6835_DISP_MAIN0_SOUT_TO_DISP_RDMA0_IN_RELAY   (0)
+	#define MT6835_DISP_MAIN0_SOUT_TO_DISP_DSI0_SEL         (1)
+
+#define MT6835_DISP_MAIN0_TX_SOUT_SEL                       0xFF8
+	#define MT6835_DISP_MAIN0_TX_SOUT_TO_DISP_DSI0          (0)
+	#define MT6835_DISP_MAIN0_TX_TO_DISP_DBPI0              (1)
+
+#define MT6835_DISP_OVL0_BLEND_MOUT_EN                                  0xFCC
+	#define MT6835_DISP_OVL0_MOUT_TO_DISP_RSZ0_SEL                      BIT(0)
+	#define MT6835_DISP_OVL0_MOUT_TO_DISP_MAIN_OVL_DISP_WDMA_SEL        BIT(2)
+	#define MT6835_DISP_OVL0_MOUT_TO_DISP_MAIN_OVL_DISP_UFBC_WDMA_SEL   BIT(3)
+	#define MT6835_DISP_OVL0_MOUT_TO_DISP_MAIN_OVL_DISP_PQ0_SEL         BIT(4)
+
+#define MT6835_DISP_OVL1_2L_BLEND_MOUT_EN                     0xFD4
+	#define MT6835_DISP_OVL1_2L_MOUT_TO_DISP_RSZ0_SEL         BIT(0)
+	#define MT6835_DISP_OVL1_2L_MOUT_TO_DISP_WDMA0_SEL        BIT(2)
+	#define MT6835_DISP_OVL1_2L_MOUT_TO_DISP_UFBC_WDMA0_SEL   BIT(3)
+	#define MT6835_DISP_OVL1_2L_MOUT_TO_DISP_PQ0_SEL          BIT(4)
+
+#define MT6835_DISP_RSZ0_MOUT_EN                           0xFD8
+	#define MT6835_DISP_RSZ0_MOUT_TO_DISP_OVL_SOUT         BIT(0)
+	#define MT6835_DISP_RSZ0_MOUT_TO_DISP_WDMA0_SEL        BIT(2)
+	#define MT6835_DISP_RSZ0_MOUT_TO_DISP_UFBC_WDMA0_SEL   BIT(3)
+	#define MT6835_DISP_RSZ0_MOUT_TO_DISP_PQ0_SEL          BIT(4)
+
+#define MT6835_DISP_RDMA0_POS_MOUT_EN                          0xFDC
+	#define MT6835_DISP_RDMA0_POS_MOUT_TO_DISP_RDMA0_POS_SEL   BIT(0)
+	#define MT6835_DISP_RDMA0_POS_MOUT_TO_DISP_RDMA0_SEL       BIT(1)
+
+#define MT6835_DISP_POSTMASK0_MOUT_EN                        0xFE0
+	#define MT6835_DISP_POSTMASK0_MOUT_TO_DISP_DITHER0_SEL   BIT(0)
+
+#define MT6835_DISP_DITHER0_MOUT_EN                       0xFE4
+	#define MT6835_DISP_DITHER0_MOUT_TO_DISP_SPR0_VIRTUAL          BIT(0)
+
+#define MT6835_DISP_SPR0_MOUT_EN                              0xFE8
+	#define MT6835_DISP_SPR0_MOUT_TO_DISP_WDMA0_SEL        BIT(0)
+	#define MT6835_DISP_SPR0_MOUT_TO_DISP_UFBC_WDMA0_SEL   BIT(1)
+	#define MT6835_DISP_SPR0_MOUT_TO_DISP_PQ0_SOUT         BIT(2)
+
+#define MT6835_DISP_DSC_WRAP0_MOUT_EN                      0xFF4
+	#define MT6835_DISP_DSC_WRAP0_MOUT_TO_DISP_MAIN0_SEL   BIT(0)
+
+#define MT6835_DISP_MUTEX0_MOD0   0x30
+#define MT6835_DISP_MUTEX0_SOF    0x2C
+
+#define MT6835_MUTEX_MOD_DISP_OVL0            BIT(0)
+#define MT6835_MUTEX_MOD_DISP_OVL1_2L         BIT(2)
+#define MT6835_MUTEX_MOD_DISP_RSZ0            BIT(3)
+#define MT6835_MUTEX_MOD_DISP_RDMA0           BIT(4)
+#define MT6835_MUTEX_MOD_DISP_COLOR0          BIT(7)
+#define MT6835_MUTEX_MOD_DISP_CCORR0          BIT(8)
+#define MT6835_MUTEX_MOD_DISP_AAL0            BIT(11)
+#define MT6835_MUTEX_MOD_DISP_GAMMA0          BIT(12)
+#define MT6835_MUTEX_MOD_DISP_POSTMASK0       BIT(13)
+#define MT6835_MUTEX_MOD_DISP_DITHER0         BIT(14)
+#define MT6835_MUTEX_MOD_DISP_DSI0            BIT(22)
+#define MT6835_MUTEX_MOD_DISP_WDMA0           BIT(23)
+#define MT6835_MUTEX_MOD_DISP_PWM0           (BIT(9)|BIT(31))
+
+#define MT6835_MUTEX_SOF_SINGLE_MODE 0
+#define MT6835_MUTEX_SOF_DSI0 1
+#define MT6835_MUTEX_EOF_DSI0 (MT6835_MUTEX_SOF_DSI0 << 6)
+
+#define DISP_REG_CONFIG_MMSYS_CG_CON0_MT6835 0x100
+#define DISP_REG_CONFIG_MMSYS_CG_CON1_MT6835 0x110
+
+#define MT6835_DISP_REG_CONFIG_DL_VALID_0 0xe9c
+#define MT6835_DISP_REG_CONFIG_DL_VALID_1 0xea0
+#define MT6835_DISP_REG_CONFIG_DL_VALID_2 0xea4
+#define MT6835_DISP_REG_CONFIG_DL_VALID_3 0xe80
+#define MT6835_DISP_REG_CONFIG_DL_VALID_4 0xe84
+#define MT6835_DISP_REG_CONFIG_DL_VALID_5 0xe88
+
+#define MT6835_DISP_REG_CONFIG_DL_READY_0 0xea8
+#define MT6835_DISP_REG_CONFIG_DL_READY_1 0xeac
+#define MT6835_DISP_REG_CONFIG_DL_READY_2 0xeb0
+#define MT6835_DISP_REG_CONFIG_DL_READY_3 0xe70
+#define MT6835_DISP_REG_CONFIG_DL_READY_4 0xe74
+#define MT6835_DISP_REG_CONFIG_DL_READY_5 0xe78
+#define MT6835_DISP_REG_CONFIG_SMI_LARB0_GREQ 0x8dc
+#define MT6835_DISP_REG_CONFIG_SMI_LARB1_GREQ 0x8e0
+
 enum mtk_ddp_mutex_sof_id {
 	DDP_MUTEX_SOF_SINGLE_MODE,
 	DDP_MUTEX_SOF_DSI0,
@@ -2670,6 +2840,28 @@ static const unsigned int mt6855_mutex_sof[DDP_MUTEX_SOF_MAX] = {
 			MT6855_MUTEX_SOF_DSI0 | MT6855_MUTEX_EOF_DSI0,
 };
 
+static const unsigned int mt6835_mutex_mod[DDP_COMPONENT_ID_MAX] = {
+		[DDP_COMPONENT_OVL0] = MT6835_MUTEX_MOD_DISP_OVL0,
+		[DDP_COMPONENT_OVL1_2L] = MT6835_MUTEX_MOD_DISP_OVL1_2L,
+		[DDP_COMPONENT_RDMA0] = MT6835_MUTEX_MOD_DISP_RDMA0,
+		[DDP_COMPONENT_RSZ0] = MT6835_MUTEX_MOD_DISP_RSZ0,
+		[DDP_COMPONENT_COLOR0] = MT6835_MUTEX_MOD_DISP_COLOR0,
+		[DDP_COMPONENT_CCORR0] = MT6835_MUTEX_MOD_DISP_CCORR0,
+		[DDP_COMPONENT_AAL0] = MT6835_MUTEX_MOD_DISP_AAL0,
+		[DDP_COMPONENT_GAMMA0] = MT6835_MUTEX_MOD_DISP_GAMMA0,
+		[DDP_COMPONENT_POSTMASK0] = MT6835_MUTEX_MOD_DISP_POSTMASK0,
+		[DDP_COMPONENT_DITHER0] = MT6835_MUTEX_MOD_DISP_DITHER0,
+		[DDP_COMPONENT_DSI0] = MT6835_MUTEX_MOD_DISP_DSI0,
+		[DDP_COMPONENT_WDMA0] = MT6835_MUTEX_MOD_DISP_WDMA0,
+		[DDP_COMPONENT_PWM0] = MT6835_MUTEX_MOD_DISP_PWM0,
+};
+
+static const unsigned int mt6835_mutex_sof[DDP_MUTEX_SOF_MAX] = {
+		[DDP_MUTEX_SOF_SINGLE_MODE] = MT6835_MUTEX_SOF_SINGLE_MODE,
+		[DDP_MUTEX_SOF_DSI0] =
+			MT6835_MUTEX_SOF_DSI0 | MT6835_MUTEX_EOF_DSI0,
+};
+
 static const struct mtk_disp_ddp_data mt2701_ddp_driver_data = {
 	.mutex_mod = mt2701_mutex_mod,
 	.mutex_sof = mt2701_mutex_sof,
@@ -2756,6 +2948,13 @@ static const struct mtk_disp_ddp_data mt6855_ddp_driver_data = {
 	.mutex_sof_reg = MT6855_DISP_MUTEX0_SOF,
 };
 
+static const struct mtk_disp_ddp_data mt6835_ddp_driver_data = {
+	.mutex_mod = mt6835_mutex_mod,
+	.mutex_sof = mt6835_mutex_sof,
+	.mutex_mod_reg = MT6835_DISP_MUTEX0_MOD0,
+	.mutex_sof_reg = MT6835_DISP_MUTEX0_SOF,
+};
+
 const struct mtk_mmsys_reg_data mt2701_mmsys_reg_data = {
 	.ovl0_mout_en = MT2701_DISP_OVL0_MOUT_EN,
 };
@@ -2834,6 +3033,375 @@ const struct mtk_mmsys_reg_data mt6855_mmsys_reg_data = {
 	.rdma0_sout_sel_in = MT6855_DISP_RDMA0_SOUT_SEL,
 	.rdma0_sout_color0 = MT6855_DISP_RDMA0_SOUT_TO_DISP_TDSHP0,
 };
+
+const struct mtk_mmsys_reg_data mt6835_mmsys_reg_data = {
+	.ovl0_mout_en = MT6835_MMSYS_OVL_CON,
+	.rdma0_sout_sel_in = MT6835_DISP_RDMA0_SOUT_SEL,
+	.rdma0_sout_color0 = MT6835_DISP_RDMA0_SOUT_TO_DISP_TDSHP0,
+};
+
+static char *ddp_signal_0_mt6835(int bit)
+{
+	switch (bit) {
+	case 0:
+		return "DISP_AAL0_TO_DISP_GAMMA0_VALID";
+	case 1:
+		return "DISP_C3D0_TO_DISP_C3D0_SOUT_VALID";
+	case 2:
+		return "DISP_C3D0_SEL_TO_DISP_C3D0_VALID";
+	case 3:
+		return "DISP_C3D0_SOUT_OUT0_TO_DISP_COLOR0_SEL_IN0_VALID";
+	case 4:
+		return "DISP_C3D0_SOUT_OUT1_TO_DISP_MDP_AAL0_SEL_IN1_VALID";
+	case 5:
+		return "DISP_CCORR0_TO_DISP_CCORR1_VALID";
+	case 6:
+		return "DISP_CCORR1_TO_DISP_CCORR1_SOUT_VALID";
+	case 7:
+		return "DISP_CCORR1_SOUT_OUT0_TO_DISP_MDP_AAL0_SEL_IN0_VALID";
+	case 8:
+		return "DISP_CCORR1_SOUT_OUT1_TO_DISP_C3D0_SEL_IN1_VALID";
+	case 9:
+		return "DISP_CHIST0_SEL_TO_DISP_CHIST0_VALID";
+	case 10:
+		return "DISP_CHIST1_SEL_TO_DISP_CHIST1_VALID";
+	case 11:
+		return "DISP_CM0_TO_DISP_SPR0_VALID";
+	case 12:
+		return "DISP_COLOR0_TO_DISP_CCORR0_VALID";
+	case 13:
+		return "DISP_COLOR0_SEL_TO_DISP_COLOR0_VALID";
+	case 14:
+		return "DISP_DITHER0_TO_DISP_DITHER0_MOUT_VALID";
+	case 15:
+		return "DISP_DITHER0_MOUT_OUT0_TO_DISP_CM0_VALID";
+	case 16:
+		return "DISP_DITHER0_MOUT_OUT1_TO_DISP_CHIST0_SEL_IN2_VALID";
+	case 17:
+		return "DISP_DITHER0_MOUT_OUT2_TO_DISP_CHIST1_SEL_IN2_VALID";
+	case 18:
+		return "DISP_DLI0_SOUT_OUT0_TO_DISP_MERGE0_R_SEL_IN0_VALID";
+	case 19:
+		return "DISP_DLI0_SOUT_OUT1_TO_DISP_DSC_WRAP0_R_SEL_IN0_VALID";
+	case 20:
+		return "DISP_DLI2_SOUT_OUT0_TO_DISP_MERGE0_R_SEL_IN1_VALID";
+	case 21:
+		return "DISP_DLI2_SOUT_OUT1_TO_DISP_DSC_WRAP0_R_SEL_IN1_VALID";
+	case 22:
+		return "DISP_DLI_ASYNC0_TO_DISP_DLI_RELAY0_VALID";
+	case 23:
+		return "DISP_DLI_ASYNC1_TO_DISP_DLI_RELAY1_VALID";
+	case 24:
+		return "DISP_DLI_ASYNC2_TO_DISP_DLI_RELAY2_VALID";
+	case 25:
+		return "DISP_DLI_ASYNC3_TO_DISP_DLI_RELAY3_VALID";
+	case 26:
+		return "DISP_DLI_RELAY0_TO_DISP_DLI0_SOUT_VALID";
+	case 27:
+		return "DISP_DLI_RELAY1_TO_DISP_MAIN0_SEL_IN0_VALID";
+	case 28:
+		return "DISP_DLI_RELAY2_TO_DISP_DLI2_SOUT_VALID";
+	case 29:
+		return "DISP_DLI_RELAY3_TO_DISP_Y2R0_VALID";
+	case 30:
+		return "DISP_DLO_RELAY0_TO_DISP_DLO0_ASYNC0_VALID";
+	case 31:
+		return "DISP_DLO_RELAY1_TO_DISP_DLO0_ASYNC1_VALID";
+	default:
+		return NULL;
+	}
+}
+
+static char *ddp_signal_1_mt6835(int bit)
+{
+	switch (bit) {
+	case 0:
+		return "DISP_DLO_RELAY2_TO_DISP_DLO0_ASYNC2_VALID";
+	case 1:
+		return "DISP_DLO_RELAY3_TO_DISP_DLO0_ASYNC3_VALID";
+	case 2:
+		return "DISP_DP_INTF0_SEL_TO_DISP_SUB0_TX_SOUT_VALID";
+	case 3:
+		return "DISP_DSC_WRAP0_L_SEL_TO_DISP_DSC_WRAP0_IN0_VALID";
+	case 4:
+		return "DISP_DSC_WRAP0_MOUT_OUT0_TO_DISP_MAIN0_SEL_IN3_VALID";
+	case 5:
+		return "DISP_DSC_WRAP0_MOUT_OUT1_TO_DISP_SUB0_SEL_IN3_VALID";
+	case 6:
+		return "DISP_DSC_WRAP0_MOUT_OUT2_TO_DISP_WDMA1_SEL_IN0_VALID";
+	case 7:
+		return "DISP_DSC_WRAP0_OUT0_TO_DISP_DSC_WRAP0_MOUT_VALID";
+	case 8:
+		return "DISP_DSC_WRAP0_OUT1_TO_DISP_DLO_RELAY1_VALID";
+	case 9:
+		return "DISP_DSC_WRAP0_R_SEL_TO_DISP_DSC_WRAP0_IN1_VALID";
+	case 10:
+		return "DISP_DSI0_SEL_TO_DISP_DSI0_VALID";
+	case 11:
+		return "DISP_GAMMA0_TO_DISP_POSTMASK0_VALID";
+	case 12:
+		return "DISP_MAIN0_SEL_TO_DISP_MAIN0_SOUT_VALID";
+	case 13:
+		return "DISP_MAIN0_SOUT_OUT0_TO_DISP_RDMA0_IN_RELAY_VALID";
+	case 14:
+		return "DISP_MAIN0_SOUT_OUT1_TO_DISP_DSI0_SEL_IN1_VALID";
+	case 15:
+		return "DISP_MAIN_OVL_DISP_PQ0_SEL_TO_DISP_PQ0_SEL_IN1_VALID";
+	case 16:
+		return "DISP_MAIN_OVL_DISP_UFBC_WDMA0_SEL_TO_DISP_UFBC_WDMA0_SEL_IN1_VALID";
+	case 17:
+		return "DISP_MAIN_OVL_DISP_WDMA0_SEL_TO_DISP_WDMA0_SEL_IN1_VALID";
+	case 18:
+		return "DISP_MAIN_OVL_DMDP_SEL_TO_DISP_DLO_RELAY3_VALID";
+	case 19:
+		return "DISP_MDP_AAL0_TO_DISP_AAL0_VALID";
+	case 20:
+		return "DISP_MDP_AAL0_SEL_TO_DISP_MDP_AAL0_VALID";
+	case 21:
+		return "DISP_MERGE0_TO_DISP_MERGE0_MOUT_VALID";
+	case 22:
+		return "DISP_MERGE0_L_SEL_TO_DISP_MERGE0_IN0_VALID";
+	case 23:
+		return "DISP_MERGE0_MOUT_OUT0_TO_DISP_WDMA0_SEL_IN3_VALID";
+	case 24:
+		return "DISP_MERGE0_MOUT_OUT1_TO_DISP_MAIN0_SEL_IN2_VALID";
+	case 25:
+		return "DISP_MERGE0_MOUT_OUT2_TO_DISP_SUB0_SEL_IN2_VALID";
+	case 26:
+		return "DISP_MERGE0_MOUT_OUT3_TO_DISP_UFBC_WDMA0_SEL_IN3_VALID";
+	case 27:
+		return "DISP_MERGE0_R_SEL_TO_DISP_MERGE0_IN1_VALID";
+	case 28:
+		return "DISP_OVL0_2L_BLEND_MOUT_OUT0_TO_DISP_RSZ0_SEL_IN0_VALID";
+	case 29:
+		return "DISP_OVL0_2L_BLEND_MOUT_OUT1_TO_DISP_MAIN_OVL_DMDP_SEL_IN1_VALID";
+	case 30:
+		return "DISP_OVL0_2L_BLEND_MOUT_OUT2_TO_DISP_MAIN_OVL_DISP_WDMA_SEL_IN1_VALID";
+	case 31:
+		return "DISP_OVL0_2L_BLEND_MOUT_OUT3_TO_DISP_MAIN_OVL_UFBC_WDMA_SEL_IN1_VALID";
+	default:
+		return NULL;
+	}
+}
+
+static char *ddp_greq_name_larb0_mt6835(int bit)
+{
+	switch (bit) {
+	case 0:
+		return "DISP_POSTMASK0 ";
+	case 1:
+		return "DISP_OVL0 ";
+	case 2:
+		return "DISP_OVL0_HDR ";
+	case 3:
+		return "DISP_WDMA0 ";
+	case 4:
+		return "DISP_FAKE_ENG0 ";
+	default:
+		return NULL;
+	}
+}
+
+static char *ddp_greq_name_larb1_mt6835(int bit)
+{
+	switch (bit) {
+	case 0:
+		return "DISP_RDMA0 ";
+	case 1:
+		return "DISP_OVL1_2L ";
+	case 2:
+		return "DISP_OVL1_2L_HDR ";
+	case 3:
+		return "DISP_WDMA0_UFBC ";
+	case 4:
+		return "DISP_FAKE_ENG1 ";
+	default:
+		return NULL;
+	}
+}
+
+static char *ddp_get_mutex_module0_name_mt6835(unsigned int bit)
+{
+	switch (bit) {
+	case 0:
+		return "disp_ovl0";
+	case 2:
+		return "disp_ovl1_2l";
+	case 3:
+		return "disp_rsz0";
+	case 4:
+		return "disp_rdma0";
+	case 7:
+		return "disp_color0";
+	case 8:
+		return "disp_ccorr0";
+	case 11:
+		return "disp_aal0";
+	case 12:
+		return "disp_gamma0";
+	case 13:
+		return "disp_postmask0";
+	case 14:
+		return "disp_dither0";
+	case 22:
+		return "dsi0";
+	case 23:
+		return "disp_wdma0";
+	default:
+		return "mutex-unknown";
+	}
+}
+
+static char *ddp_get_mutex_module1_name_mt6835(unsigned int bit)
+{
+	switch (bit) {
+	case 0:
+		return "inlinerot0";
+	case 1:
+		return "disp_dli_async0";
+	case 2:
+		return "disp_dli_async1";
+	case 3:
+		return "disp_dli_async2";
+	case 4:
+		return "disp_dli_async3";
+	case 5:
+		return "disp_dlo_async0";
+	case 6:
+		return "disp_dlo_async1";
+	case 7:
+		return "disp_dlo_async2";
+	case 8:
+		return "disp_dlo_async3";
+	case 9:
+		return "disp_pwm0";
+	default:
+		return "mutex-unknown";
+	}
+}
+
+static char *ddp_clock_0_mt6835(int bit)
+{
+	switch (bit) {
+	case 0:
+		return "disp_mutex0, ";
+	case 1:
+		return "disp_ovl0, ";
+	case 2:
+		return "disp_merge0, ";
+	case 3:
+		return "disp_fake_eng0, ";
+	case 4:
+		return "disp_inlinerot0, ";
+	case 5:
+		return "disp_wdma0, ";
+	case 6:
+		return "disp_fake_eng1, ";
+	case 7:
+		return "disp_dpi0, ";
+	case 8:
+		return "disp_ovl0_2l_nwcg, ";
+	case 9:
+		return "disp_rdma0, ";
+	case 10:
+		return "disp_rdma1, ";
+	case 11:
+	case 12:
+	case 13:
+	case 14:
+	case 15:
+	case 16:
+		return "reserve, ";
+	case 17:
+		return "disp_rsz0, ";
+	case 18:
+		return "disp_color0, ";
+	case 19:
+		return "disp_ccorr0, ";
+	case 20:
+		return "disp_ccorr1, ";
+	case 21:
+		return "disp_aal0, ";
+	case 22:
+		return "disp_gamma0, ";
+	case 23:
+		return "disp_postmask0, ";
+	case 24:
+		return "disp_dither0, ";
+	case 25:
+		return "disp_cm0, ";
+	case 26:
+		return "disp_spr0, ";
+	case 27:
+		return "disp_dsc_wrap0, ";
+	case 28:
+		return "dummy, ";
+	case 29:
+		return "dsi0, ";
+	case 30:
+		return "disp_ufbc_wdma0, ";
+	case 31:
+		return "disp_wdma1, ";
+	default:
+		return NULL;
+	}
+}
+
+static char *ddp_clock_1_mt6835(int bit)
+{
+	switch (bit) {
+	case 0:
+		return "reserve, ";
+	case 1:
+		return "apb_bus, ";
+	case 2:
+		return "disp_tdshp0, ";
+	case 3:
+		return "disp_c3d0, ";
+	case 4:
+		return "disp_y2r0, ";
+	case 5:
+		return "reserve, ";
+	case 6:
+		return "disp_chist0, ";
+	case 7:
+		return "reserve, ";
+	case 8:
+		return "disp_ovl0_2l, ";
+	case 9:
+		return "disp_dli_async3, ";
+	case 10:
+		return "disp_dlo_async3, ";
+	case 11:
+		return "dummy, ";
+	case 12:
+		return "disp_ovl1_2l, ";
+	case 13:
+	case 14:
+	case 15:
+	case 17:
+	case 18:
+	case 19:
+		return "dummy, ";
+	case 16:
+	case 21:
+	case 22:
+	case 23:
+	case 24:
+	case 25:
+	case 26:
+	case 27:
+	case 28:
+	case 29:
+	case 30:
+	case 31:
+		return "reserve, ";
+	case 20:
+		return "smi_sub_comm0, ";
+	default:
+		return NULL;
+	}
+}
 
 static char *ddp_signal_0_mt6885(int bit)
 {
@@ -9630,6 +10198,228 @@ static int mtk_ddp_ovl_bg_blend_en_MT6855(const struct mtk_mmsys_reg_data *data,
 	return value;
 }
 
+static int mtk_ddp_mout_en_MT6835(const struct mtk_mmsys_reg_data *data,
+			   enum mtk_ddp_comp_id cur, enum mtk_ddp_comp_id next,
+			   unsigned int *addr)
+{
+	int value;
+
+	if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_RSZ0) {
+		*addr = MT6835_DISP_OVL1_2L_BLEND_MOUT_EN;
+		value = MT6835_DISP_OVL1_2L_MOUT_TO_DISP_RSZ0_SEL;
+	} else if (cur == DDP_COMPONENT_RSZ0 &&
+		next == DDP_COMPONENT_OVL0) {
+		*addr = MT6835_DISP_RSZ0_MOUT_EN;
+		value = MT6835_DISP_RSZ0_MOUT_TO_DISP_OVL_SOUT;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_PQ0_VIRTUAL) {
+		*addr = MT6835_DISP_OVL0_BLEND_MOUT_EN;
+		value = MT6835_DISP_OVL0_MOUT_TO_DISP_MAIN_OVL_DISP_PQ0_SEL;
+	} else if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL) {
+		*addr = MT6835_DISP_OVL1_2L_BLEND_MOUT_EN;
+		value = MT6835_DISP_OVL1_2L_MOUT_TO_DISP_WDMA0_SEL;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL) {
+		*addr = MT6835_DISP_OVL0_BLEND_MOUT_EN;
+		value = MT6835_DISP_OVL0_MOUT_TO_DISP_MAIN_OVL_DISP_WDMA_SEL;
+	} else if (cur == DDP_COMPONENT_PQ0_RDMA0_POS_VIRTUAL &&
+		next == DDP_COMPONENT_RDMA0) {
+		*addr = MT6835_DISP_RDMA0_POS_MOUT_EN;
+		value = MT6835_DISP_RDMA0_POS_MOUT_TO_DISP_RDMA0_SEL;
+	} else if (cur == DDP_COMPONENT_POSTMASK0 &&
+		next == DDP_COMPONENT_DITHER0) {
+		*addr = MT6835_DISP_POSTMASK0_MOUT_EN;
+		value = MT6835_DISP_POSTMASK0_MOUT_TO_DISP_DITHER0_SEL;
+	} else if (cur == DDP_COMPONENT_DITHER0 &&
+		next == DDP_COMPONENT_SPR0_VIRTUAL) {
+		*addr = MT6835_DISP_DITHER0_MOUT_EN;
+		value = MT6835_DISP_DITHER0_MOUT_TO_DISP_SPR0_VIRTUAL;
+	} else if (cur == DDP_COMPONENT_SPR0_VIRTUAL &&
+		next == DDP_COMPONENT_PQ0_VIRTUAL) {
+		*addr = MT6835_DISP_SPR0_MOUT_EN;
+		value = MT6835_DISP_SPR0_MOUT_TO_DISP_PQ0_SOUT;
+	} else if (cur == DDP_COMPONENT_DITHER0 &&
+		next == DDP_COMPONENT_WDMA0) {
+		*addr = MT6835_DISP_SPR0_MOUT_EN;
+		value = MT6835_DISP_SPR0_MOUT_TO_DISP_WDMA0_SEL;
+	} else {
+		value = -1;
+	}
+
+	return value;
+}
+
+static int mtk_ddp_sel_in_MT6835(const struct mtk_mmsys_reg_data *data,
+			  enum mtk_ddp_comp_id cur, enum mtk_ddp_comp_id next,
+			  unsigned int *addr)
+{
+	int value;
+
+	if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_RSZ0) {
+		*addr = MT6835_DISP_RSZ0_SEL;
+		value = MT6835_DISP_RSZ0_FROM_DISP_OVL1_2L_BLEND_MOUT;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_RSZ0) {
+		*addr = MT6835_DISP_RSZ0_SEL;
+		value = MT6835_DISP_RSZ0_FROM_DISP_OVL0_BLEND_MOUT;
+	} else if (cur == DDP_COMPONENT_RSZ0 &&
+		next == DDP_COMPONENT_OVL0) {
+		*addr = MT6835_DISP_OVL0_UFOD_SEL;
+		value = MT6835_DISP_OVL0_UFOD_FROM_DISP_RSZ0_MAIN_OVL_SOUT;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_PQ0_VIRTUAL) {
+		*addr = MT6835_DISP_MAIN_OVL_DISP_PQ0_SEL;
+		value = MT6835_DISP_MAIN_OVL_DISP_PQ0_FROM_DISP_OVL0_BLEND_MOUT;
+	} else if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL) {
+		*addr = MT6835_DISP_MAIN_OVL_DISP_WDMA_SEL;
+		value = MT6835_DISP_MAIN_OVL_DISP_WDMA_FROM_DISP_OVL1_2L_BLEND_MOUT;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL) {
+		*addr = MT6835_DISP_MAIN_OVL_DISP_WDMA_SEL;
+		value = MT6835_DISP_MAIN_OVL_DISP_WDMA_FROM_DISP_OVL0_BLEND_MOUT;
+	} else if (cur == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL &&
+		next == DDP_COMPONENT_WDMA0) {
+		*addr = MT6835_DISP_WDMA0_SEL;
+		value = MT6835_DISP_WDMA0_FROM_DISP_MAIN_OVL_DISP_WDMA_SEL;
+	} else if (cur == DDP_COMPONENT_MAIN_OVL_DISP_PQ0_VIRTUAL &&
+		next == DDP_COMPONENT_PQ0_RDMA0_POS_VIRTUAL) {
+		*addr = MT6835_DISP_PQ0_SEL;
+		value = MT6835_DISP_PQ0_FROM_DISP_MAIN_OVL_DISP_PQ0_SEL;
+	} else if (cur == DDP_COMPONENT_PQ0_RDMA0_POS_VIRTUAL &&
+		next == DDP_COMPONENT_RDMA0) {
+		*addr = MT6835_DISP_RDMA0_SEL;
+		value = MT6835_DISP_RDMA0_FROM_DISP_RDMA0_POS_MOUT;
+	} else if (cur == DDP_COMPONENT_RDMA0 &&
+		next == DDP_COMPONENT_MAIN0_TX_VIRTUAL0) {
+		*addr = MT6835_DISP_DSI0_SEL;
+		value = MT6835_DISP_DSI0_FROM_DISP_RDMA0_OUT_RELAY;
+	} else if (cur == DDP_COMPONENT_RDMA0 &&
+		next == DDP_COMPONENT_TDSHP_VIRTUAL0) {
+		*addr = MT6835_DISP_RDMA0_POS_SEL;
+		value = MT6835_DISP_RDMA0_POS_FROM_DISP_RDMA0_SOUT;
+	} else if (cur == DDP_COMPONENT_TDSHP_VIRTUAL0 &&
+		next == DDP_COMPONENT_COLOR0) {
+		*addr = MT6835_DISP_COLOR0_SEL;
+		value = MT6835_DISP_COLOR0_FROM_DISP_TDSHP0_SOUT;
+	} else if (cur == DDP_COMPONENT_CCORR0 &&
+		next == DDP_COMPONENT_AAL0) {
+		*addr = MT6835_DISP_MDP_AAL0_SEL;
+		value = MT6835_DISP_MDP_AAL0_FROM_DISP_CCORR0_SOUT;
+	} else if (cur == DDP_COMPONENT_PQ0_VIRTUAL &&
+		next == DDP_COMPONENT_MAIN0_VIRTUAL) {
+		*addr = MT6835_DISP_MAIN0_SEL;
+		value = MT6835_DISP_MAIN0_FROM_DISP_PQ0_SOUT;
+	} else if (cur == DDP_COMPONENT_MAIN0_VIRTUAL &&
+		next == DDP_COMPONENT_MAIN0_TX_VIRTUAL0) {
+		*addr = MT6835_DISP_DSI0_SEL;
+		value = MT6835_DISP_DSI0_FROM_DISP_MAIN0_SOUT;
+	} else if (cur == DDP_COMPONENT_DITHER0 &&
+		next == DDP_COMPONENT_WDMA0) {
+		*addr = MT6835_DISP_WDMA0_SEL;
+		value = MT6835_DISP_WDMA0_FROM_DISP_SPR0_VIRTUAL;
+	} else {
+		value = -1;
+	}
+
+	return value;
+}
+
+static int mtk_ddp_sout_sel_MT6835(const struct mtk_mmsys_reg_data *data,
+			    enum mtk_ddp_comp_id cur, enum mtk_ddp_comp_id next,
+			    unsigned int *addr)
+{
+	int value;
+
+	if (cur == DDP_COMPONENT_RSZ0 &&
+		next == DDP_COMPONENT_OVL0) {
+		*addr = MT6835_DISP_RSZ0_MAIN_OVL_SOUT_SEL;
+		value = MT6835_DISP_RSZ0_MAIN_OVL_SOUT_TO_DISP_OVL0_UFOD_SEL;
+	} else if (cur == DDP_COMPONENT_RDMA0 &&
+		next == DDP_COMPONENT_MAIN0_TX_VIRTUAL0) {
+		*addr = MT6835_DISP_RDMA0_SOUT_SEL;
+		value = MT6835_DISP_RDMA0_SOUT_TO_DISP_DSI0_SEL;
+	} else if (cur == DDP_COMPONENT_RDMA0 &&
+		next == DDP_COMPONENT_TDSHP_VIRTUAL0) {
+		*addr = MT6835_DISP_RDMA0_SOUT_SEL;
+		value = MT6835_DISP_RDMA0_SOUT_TO_DISP_TDSHP0;
+	} else if (cur == DDP_COMPONENT_TDSHP_VIRTUAL0 &&
+		next == DDP_COMPONENT_COLOR0) {
+		*addr = MT6835_DISP_TDSHP0_SOUT_SEL;
+		value = MT6835_DISP_TDSHP0_SOUT_TO_DISP_COLOR0_SEL;
+	} else if (cur == DDP_COMPONENT_CCORR0 &&
+		next == DDP_COMPONENT_AAL0) {
+		*addr = MT6835_DISP_CCORR0_SOUT_SEL;
+		value = MT6835_DISP_CCORR0_SOUT_TO_DISP_MDP_AAL0_SEL;
+	} else if (cur == DDP_COMPONENT_PQ0_VIRTUAL &&
+		next == DDP_COMPONENT_MAIN0_VIRTUAL) {
+		*addr = MT6835_DISP_PQ0_SOUT_SEL;
+		value = MT6835_DISP_PQ0_SOUT_TO_DISP_MAIN0_SEL;
+	} else if (cur == DDP_COMPONENT_MAIN0_VIRTUAL &&
+		next == DDP_COMPONENT_MAIN0_TX_VIRTUAL0) {
+		*addr = MT6835_DISP_MAIN0_SOUT_SEL;
+		value = MT6835_DISP_MAIN0_SOUT_TO_DISP_DSI0_SEL;
+	} else if (cur == DDP_COMPONENT_MAIN0_TX_VIRTUAL0 &&
+		next == DDP_COMPONENT_DSI0) {
+		*addr = MT6835_DISP_MAIN0_TX_SOUT_SEL;
+		value = MT6835_DISP_MAIN0_TX_SOUT_TO_DISP_DSI0;
+	} else {
+		value = -1;
+	}
+
+	return value;
+}
+
+static int mtk_ddp_ovl_bg_blend_en_MT6835(const struct mtk_mmsys_reg_data *data,
+			   enum mtk_ddp_comp_id cur, enum mtk_ddp_comp_id next,
+			   unsigned int *addr)
+{
+	int value;
+
+	/*OVL1_2L*/
+	if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_OVL0) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL1_2L_GO_BG;
+	} else if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_RSZ0) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL1_2L_GO_BLEND;
+	} else if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_RDMA0) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL1_2L_GO_BLEND;
+	} else if (cur == DDP_COMPONENT_OVL1_2L &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL1_2L_GO_BLEND;
+	/*OVL0*/
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_OVL1_2L) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL0_GO_BG;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_RSZ0) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL0_GO_BLEND;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_PQ0_VIRTUAL) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL0_GO_BLEND;
+	} else if (cur == DDP_COMPONENT_OVL0 &&
+		next == DDP_COMPONENT_MAIN_OVL_DISP_WDMA_VIRTUAL) {
+		*addr = MT6835_MMSYS_OVL_CON;
+		value = MT6835_DISP_OVL0_GO_BLEND;
+	} else {
+		value = -1;
+	}
+
+	return value;
+}
+
 void mtk_disp_ultra_offset(void __iomem *config_regs,
 			enum mtk_ddp_comp_id comp, bool is_dc)
 {
@@ -9868,6 +10658,29 @@ void mtk_ddp_add_comp_to_path(struct mtk_drm_crtc *mtk_crtc,
 			next == DDP_COMPONENT_OVL1_2L) {
 			addr = MT6855_MMSYS_OVL_CON;
 			value = MT6855_DISP_OVL0_2L_GO_BG;
+			reg = readl_relaxed(config_regs + addr) | value;
+			writel_relaxed(reg, config_regs + addr);
+		}
+		break;
+
+	case MMSYS_MT6835:
+		value = mtk_ddp_mout_en_MT6835(reg_data, cur, next, &addr);
+		if (value >= 0) {
+			reg = readl_relaxed(config_regs + addr) | value;
+			writel_relaxed(reg, config_regs + addr);
+		}
+
+		value = mtk_ddp_sout_sel_MT6835(reg_data, cur, next, &addr);
+		if (value >= 0)
+			writel_relaxed(value, config_regs + addr);
+
+		value = mtk_ddp_sel_in_MT6835(reg_data, cur, next, &addr);
+		if (value >= 0)
+			writel_relaxed(value, config_regs + addr);
+
+		value = mtk_ddp_ovl_bg_blend_en_MT6835(
+			reg_data, cur, next, &addr);
+		if (value >= 0) {
 			reg = readl_relaxed(config_regs + addr) | value;
 			writel_relaxed(reg, config_regs + addr);
 		}
@@ -10163,6 +10976,35 @@ void mtk_ddp_add_comp_to_path_with_cmdq(struct mtk_drm_crtc *mtk_crtc,
 				+ addr, value, value);
 		}
 		break;
+	case MMSYS_MT6835:
+		value = mtk_ddp_mout_en_MT6835(reg_data,
+				cur, next, &addr);
+		if (value >= 0)
+			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
+				config_regs_pa
+				+ addr, value, value);
+
+		value = mtk_ddp_sout_sel_MT6835(reg_data,
+				cur, next, &addr);
+		if (value >= 0)
+			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
+				config_regs_pa
+				+ addr, value, ~0);
+
+		value = mtk_ddp_sel_in_MT6835(reg_data,
+				cur, next, &addr);
+		if (value >= 0)
+			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
+				config_regs_pa
+				+ addr, value, ~0);
+
+		value = mtk_ddp_ovl_bg_blend_en_MT6835(reg_data,
+				cur, next, &addr);
+		if (value >= 0)
+			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
+				config_regs_pa
+				+ addr, value, value);
+		break;
 	case MMSYS_MT6833:
 		value = mtk_ddp_mout_en_MT6833(reg_data,
 				cur, next, &addr);
@@ -10335,6 +11177,21 @@ void mtk_ddp_remove_comp_from_path(struct mtk_drm_crtc *mtk_crtc,
 		}
 		break;
 
+	case MMSYS_MT6835:
+		value = mtk_ddp_mout_en_MT6835(reg_data, cur, next, &addr);
+		if (value >= 0) {
+			reg = readl_relaxed(config_regs + addr) & ~value;
+			writel_relaxed(reg, config_regs + addr);
+		}
+
+		value = mtk_ddp_ovl_bg_blend_en_MT6835(reg_data, cur, next, &addr);
+
+		if (value >= 0) {
+			reg = readl_relaxed(config_regs + addr) & ~value;
+			writel_relaxed(reg, config_regs + addr);
+		}
+		break;
+
 	default:
 		DDPINFO("%s mtk drm not support mmsys id %d\n",
 			__func__, priv->data->mmsys_id);
@@ -10480,6 +11337,20 @@ void mtk_ddp_remove_comp_from_path_with_cmdq(struct mtk_drm_crtc *mtk_crtc,
 			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
 				       config_regs_pa + addr, ~value, value);
 		}
+		break;
+
+	case MMSYS_MT6835:
+		value = mtk_ddp_mout_en_MT6835(reg_data,
+					cur, next, &addr);
+		if (value >= 0)
+			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
+				       config_regs_pa + addr, ~value, value);
+
+		value = mtk_ddp_ovl_bg_blend_en_MT6835(reg_data,
+					cur, next, &addr);
+		if (value >= 0)
+			cmdq_pkt_write(handle, mtk_crtc->gce_obj.base,
+				       config_regs_pa + addr, ~value, value);
 		break;
 
 	default:
@@ -11564,6 +12435,9 @@ mtk_ddp_get_mmsys_reg_data(enum mtk_mmsys_id mmsys_id)
 		break;
 	case MMSYS_MT6855:
 		data = &mt6855_mmsys_reg_data;
+		break;
+	case MMSYS_MT6835:
+		data = &mt6835_mmsys_reg_data;
 		break;
 	default:
 		DDPPR_ERR("mtk drm not support mmsys id %d\n", mmsys_id);
@@ -12852,6 +13726,59 @@ void mutex_dump_analysis_mt6855(struct mtk_disp_mutex *mutex)
 				len = sprintf(p, "%s,",
 					ddp_get_mutex_module1_name_mt6855(j));
 				p += len;
+			}
+		}
+		DDPDUMP("%s)\n", mutex_module);
+	}
+}
+
+void mutex_dump_analysis_mt6835(struct mtk_disp_mutex *mutex)
+{
+	struct mtk_ddp *ddp =
+		container_of(mutex, struct mtk_ddp, mutex[mutex->id]);
+	int i = 0;
+	int j = 0;
+	char mutex_module[512] = {'\0'};
+	int n = 0;
+	unsigned int val;
+
+	DDPDUMP("== DISP Mutex Analysis ==\n");
+	for (i = 0; i < 5; i++) {
+		unsigned int mod0, mod1;
+
+		n = 0;
+		if (readl_relaxed(ddp->regs +
+				  DISP_REG_MUTEX_MOD(ddp->data, i)) == 0)
+			continue;
+
+		val = readl_relaxed(ddp->regs +
+				    DISP_REG_MUTEX_SOF(ddp->data, i));
+
+		n += snprintf(mutex_module + n, sizeof(mutex_module) - n,
+				"MUTEX%d:SOF=%s,EOF=%s,WAIT=%d,module=(", i,
+			      mtk_ddp_get_mutex_sof_name(
+				      REG_FLD_VAL_GET(SOF_FLD_MUTEX0_SOF, val)),
+			      mtk_ddp_get_mutex_sof_name(
+				      REG_FLD_VAL_GET(SOF_FLD_MUTEX0_EOF, val)),
+			      REG_FLD_VAL_GET(SOF_FLD_MUTEX0_SOF_WAIT, val));
+
+		mod0 = readl_relaxed(ddp->regs +
+			DISP_REG_MUTEX_MOD(ddp->data, i));
+		for (j = 0; j < 32; j++) {
+			if ((mod0 & (1 << j))) {
+				n += snprintf(mutex_module + n,
+					sizeof(mutex_module) - n, "%s,",
+					ddp_get_mutex_module0_name_mt6835(j));
+			}
+		}
+
+		mod1 = readl_relaxed(ddp->regs +
+			DISP_REG_MUTEX_MOD(ddp->data, i));
+		for (j = 0; j < 32; j++) {
+			if ((mod1 & (1 << j))) {
+				n += snprintf(mutex_module + n,
+					sizeof(mutex_module) - n, "%s,",
+					ddp_get_mutex_module1_name_mt6835(j));
 			}
 		}
 		DDPDUMP("%s)\n", mutex_module);
@@ -14224,6 +15151,164 @@ void mmsys_config_dump_analysis_mt6855(void __iomem *config_regs)
 #endif
 }
 
+void mmsys_config_dump_analysis_mt6835(void __iomem *config_regs)
+{
+	unsigned int i = 0;
+	unsigned int reg = 0;
+	char clock_on[512] = {'\0'};
+	char *name;
+	int n = 0;
+
+	unsigned int valid0 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_VALID_0);
+	unsigned int valid1 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_VALID_1);
+	unsigned int valid2 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_VALID_2);
+	unsigned int valid3 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_VALID_3);
+	unsigned int valid4 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_VALID_4);
+	unsigned int valid5 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_VALID_5);
+
+	unsigned int ready0 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_READY_0);
+	unsigned int ready1 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_READY_1);
+	unsigned int ready2 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_READY_2);
+	unsigned int ready3 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_READY_3);
+	unsigned int ready4 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_READY_4);
+	unsigned int ready5 =
+		readl_relaxed(config_regs + MT6835_DISP_REG_CONFIG_DL_READY_5);
+
+	unsigned int greq0 =
+		readl_relaxed(config_regs +
+				MT6835_DISP_REG_CONFIG_SMI_LARB0_GREQ);
+	unsigned int greq1 =
+		readl_relaxed(config_regs +
+				MT6835_DISP_REG_CONFIG_SMI_LARB1_GREQ);
+
+	DDPDUMP("== DISP MMSYS_CONFIG ANALYSIS ==\n");
+	reg = readl_relaxed(config_regs + DISP_REG_CONFIG_MMSYS_CG_CON0_MT6835);
+	for (i = 0; i < 32; i++) {
+		if ((reg & (1 << i)) == 0) {
+			name = ddp_clock_0_mt6835(i);
+			if (name)
+				strncat(clock_on, name, (sizeof(clock_on) -
+							 strlen(clock_on) - 1));
+		}
+	}
+
+	reg = readl_relaxed(config_regs + DISP_REG_CONFIG_MMSYS_CG_CON1_MT6835);
+	for (i = 0; i < 32; i++) {
+		if ((reg & (1 << i)) == 0) {
+			name = ddp_clock_1_mt6835(i);
+			if (name)
+				strncat(clock_on, name, (sizeof(clock_on) -
+							 strlen(clock_on) - 1));
+		}
+	}
+
+	DDPDUMP("clock on modules:%s\n", clock_on);
+
+	DDPDUMP("va0=0x%x,va1=0x%x,va2=0x%x,va3=0x%x,va4=0x%x,va5=0x%x\n",
+		valid0, valid1,	valid2, valid3, valid4, valid5);
+	DDPDUMP("rd0=0x%x,rd1=0x%x,rd2=0x%x,rd3=0x%x,rd4=0x%x,rd5=0x%x\n",
+		ready0, ready1, ready2, ready3, ready4, ready5);
+	DDPDUMP("greq0=0x%x greq1=0x%x\n", greq0, greq1);
+	for (i = 0; i < 32; i++) {
+		name = ddp_signal_0_mt6835(i);
+		if (!name)
+			continue;
+
+		n = 0;
+		if ((valid0 & (1 << i)))
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "v");
+		else
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "n");
+
+		if ((ready0 & (1 << i)))
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "r");
+		else
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "n");
+
+		n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", name);
+
+		DDPDUMP("%s\n", clock_on);
+	}
+
+	for (i = 0; i < 32; i++) {
+		name = ddp_signal_1_mt6835(i);
+		if (!name)
+			continue;
+
+		n = 0;
+		if ((valid1 & (1 << i)))
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "v");
+		else
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "n");
+
+		if ((ready1 & (1 << i)))
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "r");
+		else
+			n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", "n");
+
+		n += snprintf(clock_on + n, sizeof(clock_on) - n, "%s,", name);
+
+		DDPDUMP("%s\n", clock_on);
+	}
+
+	/* greq: 1 means SMI dose not grant, maybe SMI hang */
+	if (greq0) {
+		DDPDUMP("smi larb0 greq not grant module:\n");
+		DDPDUMP(
+		"(greq0: 1 means SMI dose not grant, maybe SMI larb0 hang)\n");
+	}
+	if (greq1) {
+		DDPDUMP("smi larb1 greq not grant module:\n");
+		DDPDUMP(
+		"(greq1: 1 means SMI dose not grant, maybe SMI larb1 hang)\n");
+	}
+
+	clock_on[0] = '\0';
+	for (i = 0; i < 32; i++) {
+		if (greq0 & (1 << i)) {
+			name = ddp_greq_name_larb0_mt6835(i);
+			if (!name)
+				continue;
+			strncat(clock_on, name,
+				(sizeof(clock_on) -
+				strlen(clock_on) - 1));
+		}
+	}
+
+	for (i = 0; i < 32; i++) {
+		if (greq1 & (1 << i)) {
+			name = ddp_greq_name_larb1_mt6835(i);
+			if (!name)
+				continue;
+			strncat(clock_on, name,
+				(sizeof(clock_on) -
+				strlen(clock_on) - 1));
+		}
+	}
+
+	DDPDUMP("%s\n", clock_on);
+
+#ifdef CONFIG_MTK_SMI_EXT
+	if (greq0 || greq1) {
+		if (!in_interrupt())
+			smi_debug_bus_hang_detect(false, "DISP");
+		else
+			DDPDUMP("%s, Can't smi dump in IRQ\n", __func__);
+	}
+#endif
+}
+
 static int mtk_ddp_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -14352,6 +15437,8 @@ static const struct of_device_id ddp_driver_dt_match[] = {
 	 .data = &mt6879_ddp_driver_data},
 	{.compatible = "mediatek,mt6855-disp-mutex",
 	 .data = &mt6855_ddp_driver_data},
+	{.compatible = "mediatek,mt6835-disp-mutex",
+	 .data = &mt6835_ddp_driver_data},
 	{.compatible = "mediatek,mt8173-disp-mutex",
 	 .data = &mt8173_ddp_driver_data},
 	{},

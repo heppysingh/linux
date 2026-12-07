@@ -1186,3 +1186,12 @@ config DRM_PANEL_L16_36_02_0B_DSC_VDO
 	  Say Y here if you want to enable support for L16_36_02_0B_DSC_VDO Plus panel.
 	  The panel has a 1080x2460 resolution and uses 24-bits RGB per pixel.
 	  It provides a MIPI DSI interface to host.
+
+config DRM_PANEL_C3V_HD_VDO
+	tristate "DRM_PANEL_C3V_HD_VDO Xiaomi Air/C3V panels"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	help
+	  Say Y here if you want to enable support for Xiaomi Air (C3V) HD+
+	  DSI video-mode panels (35_03_0b, 43_02_0a, 43_02_0c, and null fallback).

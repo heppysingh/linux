@@ -997,5 +997,380 @@
 			dma_mask_bit = <34>;
 			skip-poll-sleep;
 		};
+
+		disp_pwm: disp_pwm0@1100e000 {
+			compatible = "mediatek,disp_pwm0",
+				     "mediatek,mt6835-disp-pwm";
+			reg = <0 0x1100e000 0 0x1000>;
+			interrupts = <GIC_SPI 471 IRQ_TYPE_LEVEL_HIGH 0>;
+			#pwm-cells = <2>;
+			clocks = <&pericfg_ao CLK_PERAOP_DISP_PWM0>,
+				 <&topckgen CLK_TOP_DISP_PWM_SEL>,
+				 <&topckgen CLK_TOP_OSC_D4>;
+			clock-names = "main", "mm", "pwm_src";
+		};
+
+		dispsys_drm: dispsys_config@14000000 {
+			compatible = "mediatek,mt6835-mmsys";
+			reg = <0 0x14000000 0 0x1000>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			mediatek,larb = <&smi_larb0>;
+			mediatek,smi-id = <0>;
+			dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+
+			iommus = <&disp_iommu M4U_PORT_L0_OVL_RDMA0>;
+			fake-engine = <&smi_larb0 M4U_PORT_L0_DISP_FAKE1>,
+				      <&smi_larb1 M4U_PORT_L1_DISP_FAKE1>;
+
+			clocks = <&dispsys_config CLK_MM_APB_BUS>,
+				 <&dispsys_config CLK_MM_DISP_HRT_URGENT>,
+				 <&dispsys_config CLK_MM_DISP_MUTEX0>;
+			clock-num = <3>;
+			power-domains = <&scpsys MT6835_POWER_DOMAIN_DISP>;
+
+			mediatek,mailbox-gce = <&gce>;
+			mboxes = <&gce 0 0 CMDQ_THR_PRIO_4>,
+				 <&gce 1 0 CMDQ_THR_PRIO_4>,
+				 <&gce 2 0 CMDQ_THR_PRIO_4>,
+				 <&gce 3 CMDQ_NO_TIMEOUT CMDQ_THR_PRIO_2>,
+				 <&gce 4 0 CMDQ_THR_PRIO_4>,
+				 <&gce 6 0 CMDQ_THR_PRIO_3>;
+
+			gce-client-names = "CLIENT_CFG0",
+					   "CLIENT_CFG1",
+					   "CLIENT_CFG2",
+					   "CLIENT_TRIG_LOOP0",
+					   "CLIENT_SUB_CFG0",
+					   "CLIENT_DSI_CFG0";
+
+			gce-subsys = <&gce 0x14000000 SUBSYS_1400XXXX>,
+				     <&gce 0x14010000 SUBSYS_1401XXXX>,
+				     <&gce 0x14020000 SUBSYS_1402XXXX>;
+
+			gce-event-names = "disp_mutex0_eof",
+					  "disp_token_stream_dirty0",
+					  "disp_wait_dsi0_te",
+					  "disp_token_stream_eof0",
+					  "disp_dsi0_eof",
+					  "disp_token_esd_eof0",
+					  "disp_rdma0_eof0",
+					  "disp_wdma0_eof0",
+					  "disp_token_stream_block0",
+					  "disp_token_cabc_eof0",
+					  "disp_wdma0_eof2",
+					  "disp_dsi0_sof0",
+					  "disp_token_disp_va_start0",
+					  "disp_token_disp_va_end0",
+					  "disp_token_disp_va_start2",
+					  "disp_token_disp_va_end2";
+
+			gce-events =
+				<&gce CMDQ_EVENT_DISPSYS_STREAM_DONE_ENG_EVENT_0>,
+				<&gce CMDQ_SYNC_TOKEN_CONFIG_DIRTY>,
+				<&gce CMDQ_EVENT_DISPSYS_DSI0_TE_ENG_EVENT>,
+				<&gce CMDQ_SYNC_TOKEN_STREAM_EOF>,
+				<&gce CMDQ_EVENT_DISPSYS_DSI0_FRAME_DONE>,
+				<&gce CMDQ_SYNC_TOKEN_ESD_EOF>,
+				<&gce CMDQ_EVENT_DISPSYS_DISP_RDMA0_FRAME_DONE>,
+				<&gce CMDQ_EVENT_DISPSYS_DISP_WDMA0_FRAME_DONE>,
+				<&gce CMDQ_SYNC_TOKEN_STREAM_BLOCK>,
+				<&gce CMDQ_SYNC_TOKEN_CABC_EOF>,
+				<&gce CMDQ_EVENT_DISPSYS_DISP_WDMA0_FRAME_DONE>,
+				<&gce CMDQ_EVENT_DISPSYS_DISP_DSI0_SOF>,
+				<&gce CMDQ_SYNC_TOKEN_DISP_VA_START>,
+				<&gce CMDQ_SYNC_TOKEN_DISP_VA_END>,
+				<&gce CMDQ_SYNC_TOKEN_DISP_VA_START>,
+				<&gce CMDQ_SYNC_TOKEN_DISP_VA_END>;
+
+			helper-name = "MTK_DRM_OPT_STAGE",
+				      "MTK_DRM_OPT_USE_CMDQ",
+				      "MTK_DRM_OPT_USE_M4U",
+				      "MTK_DRM_OPT_MMQOS_SUPPORT",
+				      "MTK_DRM_OPT_MMDVFS_SUPPORT",
+				      "MTK_DRM_OPT_SODI_SUPPORT",
+				      "MTK_DRM_OPT_IDLE_MGR",
+				      "MTK_DRM_OPT_IDLEMGR_SWTCH_DECOUPLE",
+				      "MTK_DRM_OPT_IDLEMGR_BY_REPAINT",
+				      "MTK_DRM_OPT_IDLEMGR_ENTER_ULPS",
+				      "MTK_DRM_OPT_IDLEMGR_KEEP_LP11",
+				      "MTK_DRM_OPT_DYNAMIC_RDMA_GOLDEN_SETTING",
+				      "MTK_DRM_OPT_IDLEMGR_DISABLE_ROUTINE_IRQ",
+				      "MTK_DRM_OPT_MET_LOG",
+				      "MTK_DRM_OPT_USE_PQ",
+				      "MTK_DRM_OPT_ESD_CHECK_RECOVERY",
+				      "MTK_DRM_OPT_ESD_CHECK_SWITCH",
+				      "MTK_DRM_OPT_PRESENT_FENCE",
+				      "MTK_DRM_OPT_RDMA_UNDERFLOW_AEE",
+				      "MTK_DRM_OPT_DSI_UNDERRUN_AEE",
+				      "MTK_DRM_OPT_HRT",
+				      "MTK_DRM_OPT_HRT_MODE",
+				      "MTK_DRM_OPT_DELAYED_TRIGGER",
+				      "MTK_DRM_OPT_OVL_EXT_LAYER",
+				      "MTK_DRM_OPT_AOD",
+				      "MTK_DRM_OPT_RPO",
+				      "MTK_DRM_OPT_DUAL_PIPE",
+				      "MTK_DRM_OPT_DC_BY_HRT",
+				      "MTK_DRM_OPT_OVL_WCG",
+				      "MTK_DRM_OPT_OVL_SBCH",
+				      "MTK_DRM_OPT_COMMIT_NO_WAIT_VBLANK",
+				      "MTK_DRM_OPT_MET",
+				      "MTK_DRM_OPT_REG_PARSER_RAW_DUMP",
+				      "MTK_DRM_OPT_VP_PQ",
+				      "MTK_DRM_OPT_GAME_PQ",
+				      "MTK_DRM_OPT_MMPATH",
+				      "MTK_DRM_OPT_HBM",
+				      "MTK_DRM_OPT_VDS_PATH_SWITCH",
+				      "MTK_DRM_OPT_LAYER_REC",
+				      "MTK_DRM_OPT_CLEAR_LAYER",
+				      "MTK_DRM_OPT_LFR",
+				      "MTK_DRM_OPT_SF_PF",
+				      "MTK_DRM_OPT_DYN_MIPI_CHANGE",
+				      "MTK_DRM_OPT_PRIM_DUAL_PIPE",
+				      "MTK_DRM_OPT_MSYNC2_0",
+				      "MTK_DRM_OPT_MML_PRIMARY",
+				      "MTK_DRM_OPT_DUAL_TE",
+				      "MTK_DRM_OPT_VIRTUAL_DISP",
+				      "MTK_DRM_OPT_RES_SWITCH";
+
+			helper-value = <0>, /* MTK_DRM_OPT_STAGE */
+				       <1>, /* MTK_DRM_OPT_USE_CMDQ */
+				       <1>, /* MTK_DRM_OPT_USE_M4U */
+				       <0>, /* MTK_DRM_OPT_MMQOS_SUPPORT */
+				       <0>, /* MTK_DRM_OPT_MMDVFS_SUPPORT */
+				       <1>, /* MTK_DRM_OPT_SODI_SUPPORT */
+				       <1>, /* MTK_DRM_OPT_IDLE_MGR */
+				       <0>, /* MTK_DRM_OPT_IDLEMGR_SWTCH_DECOUPLE */
+				       <1>, /* MTK_DRM_OPT_IDLEMGR_BY_REPAINT */
+				       <0>, /* MTK_DRM_OPT_IDLEMGR_ENTER_ULPS */
+				       <0>, /* MTK_DRM_OPT_IDLEMGR_KEEP_LP11 */
+				       <1>, /* MTK_DRM_OPT_DYNAMIC_RDMA_GOLDEN_SETTING */
+				       <1>, /* MTK_DRM_OPT_IDLEMGR_DISABLE_ROUTINE_IRQ */
+				       <0>, /* MTK_DRM_OPT_MET_LOG */
+				       <1>, /* MTK_DRM_OPT_USE_PQ */
+				       <1>, /* MTK_DRM_OPT_ESD_CHECK_RECOVERY */
+				       <1>, /* MTK_DRM_OPT_ESD_CHECK_SWITCH */
+				       <1>, /* MTK_DRM_OPT_PRESENT_FENCE */
+				       <0>, /* MTK_DRM_OPT_RDMA_UNDERFLOW_AEE */
+				       <0>, /* MTK_DRM_OPT_DSI_UNDERRUN_AEE */
+				       <1>, /* MTK_DRM_OPT_HRT */
+				       <1>, /* MTK_DRM_OPT_HRT_MODE */
+				       <0>, /* MTK_DRM_OPT_DELAYED_TRIGGER */
+				       <1>, /* MTK_DRM_OPT_OVL_EXT_LAYER */
+				       <1>, /* MTK_DRM_OPT_AOD */
+				       <1>, /* MTK_DRM_OPT_RPO */
+				       <0>, /* MTK_DRM_OPT_DUAL_PIPE */
+				       <0>, /* MTK_DRM_OPT_DC_BY_HRT */
+				       <0>, /* MTK_DRM_OPT_OVL_WCG */
+				       <0>, /* MTK_DRM_OPT_OVL_SBCH */
+				       <1>, /* MTK_DRM_OPT_COMMIT_NO_WAIT_VBLANK */
+				       <0>, /* MTK_DRM_OPT_MET */
+				       <0>, /* MTK_DRM_OPT_REG_PARSER_RAW_DUMP */
+				       <0>, /* MTK_DRM_OPT_VP_PQ */
+				       <0>, /* MTK_DRM_OPT_GAME_PQ */
+				       <0>, /* MTK_DRM_OPT_MMPATH */
+				       <0>, /* MTK_DRM_OPT_HBM */
+				       <0>, /* MTK_DRM_OPT_VDS_PATH_SWITCH */
+				       <0>, /* MTK_DRM_OPT_LAYER_REC */
+				       <1>, /* MTK_DRM_OPT_CLEAR_LAYER */
+				       <1>, /* MTK_DRM_OPT_LFR */
+				       <0>, /* MTK_DRM_OPT_SF_PF */
+				       <1>, /* MTK_DRM_OPT_DYN_MIPI_CHANGE */
+				       <0>, /* MTK_DRM_OPT_PRIM_DUAL_PIPE */
+				       <0>, /* MTK_DRM_OPT_MSYNC2_0 */
+				       <0>, /* MTK_DRM_OPT_MML_PRIMARY */
+				       <0>, /* MTK_DRM_OPT_DUAL_TE */
+				       <0>, /* MTK_DRM_OPT_VIRTUAL_DISP */
+				       <0>; /* MTK_DRM_OPT_RES_SWITCH */
+		};
+
+		disp_mutex0: disp_mutex@14001000 {
+			compatible = "mediatek,disp_mutex0",
+				     "mediatek,mt6835-disp-mutex";
+			reg = <0 0x14001000 0 0x1000>;
+			interrupts = <GIC_SPI 302 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_MUTEX0>;
+		};
+
+		disp_ovl0: disp_ovl0@14002000 {
+			compatible = "mediatek,disp_ovl0",
+				     "mediatek,mt6835-disp-ovl";
+			reg = <0 0x14002000 0 0x1000>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			interrupts = <GIC_SPI 304 IRQ_TYPE_LEVEL_HIGH 0>;
+			mediatek,larb = <&smi_larb0>;
+			mediatek,smi-id = <0>;
+			dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+			iommus = <&disp_iommu M4U_PORT_L0_OVL_RDMA0>,
+				 <&disp_iommu M4U_PORT_L0_OVL_RDMA0_HDR>;
+			clocks = <&dispsys_config CLK_MM_DISP_OVL0>;
+		};
+
+		disp_ovl1_2l: disp_ovl1_2l@14004000 {
+			compatible = "mediatek,disp_ovl1_2l",
+				     "mediatek,mt6835-disp-ovl";
+			reg = <0 0x14004000 0 0x1000>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			interrupts = <GIC_SPI 306 IRQ_TYPE_LEVEL_HIGH 0>;
+			mediatek,larb = <&smi_larb1>;
+			mediatek,smi-id = <1>;
+			dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+			iommus = <&disp_iommu M4U_PORT_L1_OVL_2L_RDMA0>,
+				 <&disp_iommu M4U_PORT_L1_OVL_2L_RDMA0_HDR>;
+			clocks = <&dispsys_config CLK_MM_DISP_OVL1_2L>,
+				 <&dispsys_config CLK_MM_DISP_DUMMY_MOD_B0>;
+		};
+
+		disp_rsz0: disp_rsz0@14005000 {
+			compatible = "mediatek,disp_rsz0",
+				     "mediatek,mt6835-disp-rsz";
+			reg = <0 0x14005000 0 0x1000>;
+			interrupts = <GIC_SPI 307 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_RSZ0>;
+		};
+
+		disp_rdma0: disp_rdma0@14006000 {
+			compatible = "mediatek,disp_rdma0",
+				     "mediatek,mt6835-disp-rdma";
+			reg = <0 0x14006000 0 0x1000>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			interrupts = <GIC_SPI 308 IRQ_TYPE_LEVEL_HIGH 0>;
+			mediatek,larb = <&smi_larb1>;
+			mediatek,smi-id = <1>;
+			dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+			iommus = <&disp_iommu M4U_PORT_L1_DISP_RDMA0>;
+			clocks = <&dispsys_config CLK_MM_DISP_RDMA0>;
+		};
+
+		disp_color0: disp_color0@14009000 {
+			compatible = "mediatek,disp_color0",
+				     "mediatek,mt6835-disp-color";
+			reg = <0 0x14009000 0 0x1000>;
+			interrupts = <GIC_SPI 311 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_COLOR0>;
+		};
+
+		disp_ccorr0: disp_ccorr0@1400a000 {
+			compatible = "mediatek,disp_ccorr0",
+				     "mediatek,mt6835-disp-ccorr";
+			reg = <0 0x1400a000 0 0x1000>;
+			interrupts = <GIC_SPI 312 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_CCORR0>;
+			ccorr_bit = <13>;
+			ccorr_num_per_pipe = <1>;
+			ccorr_linear_per_pipe = <0x01>;
+		};
+
+		disp_aal0: disp_aal0@1400d000 {
+			compatible = "mediatek,disp_aal0",
+				     "mediatek,mt6835-disp-aal";
+			reg = <0 0x1400d000 0 0x1000>;
+			interrupts = <GIC_SPI 315 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_AAL0>;
+			mtk_aal_support = <1>;
+		};
+
+		disp_gamma0: disp_gamma0@1400e000 {
+			compatible = "mediatek,disp_gamma0",
+				     "mediatek,mt6835-disp-gamma";
+			reg = <0 0x1400e000 0 0x1000>;
+			interrupts = <GIC_SPI 316 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_GAMMA0>;
+			gamma_data_mode = <2>;
+			color_protect_red = <0>;
+			color_protect_green = <0>;
+			color_protect_blue = <0>;
+			color_protect_white = <0>;
+			color_protect_black = <0>;
+			color_protect_lsb = <0>;
+		};
+
+		disp_postmask0: disp_postmask0@1400f000 {
+			compatible = "mediatek,disp_postmask0",
+				     "mediatek,mt6835-disp-postmask";
+			reg = <0 0x1400f000 0 0x1000>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			interrupts = <GIC_SPI 317 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_POSTMASK0>;
+			mediatek,larb = <&smi_larb0>;
+			mediatek,smi-id = <0>;
+			dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+			iommus = <&disp_iommu M4U_PORT_L0_DISP_POSTMASK0>;
+		};
+
+		disp_dither0: disp_dither0@14010000 {
+			compatible = "mediatek,disp_dither0",
+				     "mediatek,mt6835-disp-dither";
+			reg = <0 0x14010000 0 0x1000>;
+			interrupts = <GIC_SPI 318 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&dispsys_config CLK_MM_DISP_DITHER0>;
+			pure_clr_det = <0>;
+			pure_clr_num = <7>;
+			pure_clr_rgb = <255 0 0
+					0 255 0
+					0 0 255
+					255 255 0
+					255 0 255
+					0 255 255
+					255 255 255>;
+		};
+
+		mipi_tx_config0: mipi_tx_config@11e50000 {
+			compatible = "mediatek,mipi_tx_config0",
+				     "mediatek,mt6835-mipi-tx";
+			reg = <0 0x11e50000 0 0x1000>;
+			clocks = <&clk26m>;
+			#clock-cells = <0>;
+			#phy-cells = <0>;
+			clock-output-names = "mipi_tx0_pll";
+		};
+
+		dsi0: dsi@14017000 {
+			compatible = "mediatek,dsi0",
+				     "mediatek,mt6835-dsi";
+			reg = <0 0x14017000 0 0x1000>;
+			interrupts = <GIC_SPI 325 IRQ_TYPE_LEVEL_HIGH 0>;
+			phys = <&mipi_tx_config0>;
+			phy-names = "dphy";
+			clocks = <&dispsys_config CLK_MM_DISP_DSI0>,
+				 <&dispsys_config CLK_MM_DISP_DSI>,
+				 <&mipi_tx_config0>;
+			clock-names = "engine", "digital", "hs";
+		};
+
+		dsi_te: dsi_te {
+			compatible = "mediatek, dsi_te-eint";
+			status = "disabled";
+		};
+
+		disp_wdma0: disp_wdma0@14018000 {
+			compatible = "mediatek,disp_wdma0",
+				     "mediatek,mt6835-disp-wdma";
+			reg = <0 0x14018000 0 0x1000>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			interrupts = <GIC_SPI 326 IRQ_TYPE_LEVEL_HIGH 0>;
+			dma-ranges = <0x0 0x0 0x0 0x0 0x4 0x0>;
+			mediatek,larb = <&smi_larb0>;
+			mediatek,smi-id = <0>;
+			iommus = <&disp_iommu M4U_PORT_L0_DISP_WDMA0>;
+			clocks = <&dispsys_config CLK_MM_DISP_WDMA0>;
+		};
+
+		mtk_leds: mtk_leds {
+			compatible = "mediatek,disp-leds";
+
+			backlight {
+				label = "lcd-backlight";
+				max-brightness = <2047>;
+				min-brightness = <1>;
+				max-hw-brightness = <2047>;
+				led_mode = <4>;
+			};
+		};
 	};
 };

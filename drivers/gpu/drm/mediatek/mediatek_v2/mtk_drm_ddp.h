@@ -189,4 +189,7 @@ void mutex_dump_analysis_mt6879(struct mtk_disp_mutex *mutex);
 
 void mmsys_config_dump_analysis_mt6855(void __iomem *config_regs);
 void mutex_dump_analysis_mt6855(struct mtk_disp_mutex *mutex);
+
+void mmsys_config_dump_analysis_mt6835(void __iomem *config_regs);
+void mutex_dump_analysis_mt6835(struct mtk_disp_mutex *mutex);
 #endif /* MTK_DRM_DDP_H */

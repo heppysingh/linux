@@ -1020,6 +1020,33 @@ config LEDS_ACER_A500
 	  This option enables support for the Power Button LED of
 	  Acer Iconia Tab A500.
 
+config LEDS_MTK
+	tristate "Mediatek COMMON LED support"
+	depends on LEDS_CLASS
+	help
+	  This option enables support for Mediatek common LEDs
+	  say 'y' to enable this
+
+	  To compile this driver as a module, choose 'M' here: the module
+	  will be called leds-mtk.
+
+config LEDS_MTK_DISP
+	tristate "Mediatek DISP LED support"
+	depends on LEDS_CLASS && LEDS_MTK
+	help
+	  This option enables support for Mediatek Display Backlight LEDs.
+	  Say 'y' to enable this.
+
+	  To compile this driver as a module, choose 'M' here: the module
+	  will be called leds-mtk-disp.
+
+config LEDS_MT_BRIGHTNESS_HW_CHANGED
+	bool "LED Class mt_brightness_hw_changed attribute support"
+	depends on LEDS_CLASS
+	help
+	  This option enables support for the mt_brightness_hw_changed attribute
+	  for LED sysfs class devices under /sys/class/leds.
+
 source "drivers/leds/blink/Kconfig"
 
 comment "Flash and Torch LED drivers"

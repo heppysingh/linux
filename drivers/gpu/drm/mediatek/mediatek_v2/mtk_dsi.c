@@ -277,6 +277,8 @@
 #define DSI_SCRAMBLE_CON 0x1D8
 #define DATA_SCRAMBLE_EN BIT(31)
 
+#define DSI_ROLLBACK_REG 0x1DC
+
 #define DSI_BUF_CON0 0x400
 #define BUF_BUF_EN BIT(0)
 #define DSI_BUF_CON1 0x404
@@ -837,6 +839,12 @@ CONFIG_REG:
 		hs_prpr = hs_prpr >= 6 ? hs_prpr : 6; //hs_prpr must be more than 6
 		da_hs_exit = (da_hs_exit % 2) ? da_hs_exit : da_hs_exit + 1; //must be odd
 	}
+	if (priv->data->mmsys_id == MMSYS_MT6835) {
+		hs_trail = 32;
+		hs_zero = 48;
+		hs_prpr = NS_TO_CYCLE(45, cycle_time) + 1;
+		da_hs_exit = NS_TO_CYCLE(110, cycle_time) + 1;
+	}
 
 	dsi->data_phy_cycle = hs_prpr + hs_zero + da_hs_exit + lpx + 5;
 
@@ -860,11 +868,13 @@ CONFIG_REG:
 			comp->regs_pa+DSI_PHY_TIMECON1, value, ~0);
 	else
 		writel(value, dsi->regs + DSI_PHY_TIMECON1);
-	if (handle)
-		cmdq_pkt_write((struct cmdq_pkt *)handle, comp->cmdq_base,
-			comp->regs_pa+DSI_PHY_TIMECON0, 0x012c003, ~0);
-	else
-		writel(0x012c0003, dsi->regs + DSI_CPHY_CON0);
+	if (priv->data->mmsys_id != MMSYS_MT6835) {
+		if (handle)
+			cmdq_pkt_write((struct cmdq_pkt *)handle, comp->cmdq_base,
+				comp->regs_pa+DSI_PHY_TIMECON0, 0x012c003, ~0);
+		else
+			writel(0x012c0003, dsi->regs + DSI_CPHY_CON0);
+	}
 }
 
 static void mtk_dsi_phy_timconfig(struct mtk_dsi *dsi,
@@ -891,6 +901,15 @@ static void mtk_dsi_dual_enable(struct mtk_dsi *dsi, bool enable)
 
 static void mtk_dsi_enable(struct mtk_dsi *dsi)
 {
+	struct mtk_drm_crtc *mtk_crtc = dsi ? dsi->ddp_comp.mtk_crtc : NULL;
+	struct mtk_drm_private *priv = NULL;
+
+	if (mtk_crtc && mtk_crtc->base.dev && mtk_crtc->base.dev->dev_private)
+		priv = mtk_crtc->base.dev->dev_private;
+
+	if (priv && priv->data && priv->data->mmsys_id == MMSYS_MT6835)
+		mtk_dsi_mask(dsi, DSI_ROLLBACK_REG, 0xffffffff, 0x1f0);
+
 	pr_err("XAGA-DSI[enable+] CON=0x%08x\n", readl(dsi->regs + DSI_CON_CTRL));
 	mtk_dsi_mask(dsi, DSI_CON_CTRL, DSI_EN, DSI_EN);
 	if (dsi->driver_data->need_wait_fifo)
@@ -941,6 +960,7 @@ static unsigned int mtk_dsi_default_rate(struct mtk_dsi *dsi)
 		(priv->data->mmsys_id == MMSYS_MT6983 ||
 		priv->data->mmsys_id == MMSYS_MT6895 ||
 		priv->data->mmsys_id == MMSYS_MT6879 ||
+		priv->data->mmsys_id == MMSYS_MT6835 ||
 		priv->data->mmsys_id == MMSYS_MT6855) &&
 		(dsi->d_rate != 0)) {
 		data_rate = dsi->d_rate;
@@ -1981,6 +2001,7 @@ static u16 mtk_get_gpr(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 	case MMSYS_MT6983:
 	case MMSYS_MT6879:
 	case MMSYS_MT6895:
+	case MMSYS_MT6835:
 	case MMSYS_MT6855:
 		if (handle->cl == (void *)client)
 			return ((drm_crtc_index(crtc) == 0) ? CMDQ_GPR_R03 : CMDQ_GPR_R05);
@@ -2953,6 +2974,9 @@ err_dsi_power_off:
  *            If timeout, mtk drm dsi will disable panel to avoid fingerprint
  *            touch by mistake.
  */
+int panel_event;
+EXPORT_SYMBOL(panel_event);
+
 int mtk_drm_early_resume(int timeout)
 {
 	int ret = 0;
@@ -2981,6 +3005,7 @@ int mtk_drm_early_resume(int timeout)
 
 	dsi = (struct mtk_dsi *)g_output_comp;
 	dsi->panel_event = 1;
+	panel_event = 1;
 	pr_info("%s panel_event=%d\n", __func__, dsi->panel_event);
 
 	event.disp_id = MI_DISP_PRIMARY;
@@ -3383,6 +3408,7 @@ static void mtk_drm_suspend_delayed_work_handle(struct work_struct *work)
 	mutex_lock(&g_output_comp->panel_lock);
 	dsi = (struct mtk_dsi *)g_output_comp;
 	dsi->panel_event = 0;
+	panel_event = 0;
 	pr_info("%s panel_event=%d\n", __func__, dsi->panel_event);
 
 	event.disp_id = MI_DISP_PRIMARY;
@@ -8666,6 +8692,26 @@ static const struct mtk_dsi_driver_data mt6855_dsi_driver_data = {
 	.mmclk_by_datarate = mtk_dsi_set_mmclk_by_datarate_V2,
 };
 
+static const struct mtk_dsi_driver_data mt6835_dsi_driver_data = {
+	.reg_cmdq0_ofs = 0xd00,
+	.reg_cmdq1_ofs = 0xd04,
+	.reg_vm_cmd_con_ofs = 0x200,
+	.reg_vm_cmd_data0_ofs = 0x208,
+	.reg_vm_cmd_data10_ofs = 0x218,
+	.reg_vm_cmd_data20_ofs = 0x228,
+	.reg_vm_cmd_data30_ofs = 0x238,
+	.poll_for_idle = mtk_dsi_poll_for_idle,
+	.irq_handler = mtk_dsi_irq_status,
+	.esd_eint_compat = "mediatek, DSI_TE-eint",
+	.support_shadow = false,
+	.need_bypass_shadow = true,
+	.need_wait_fifo = true,
+	.dsi_buffer = false,
+	.dsi_new_trail = false,
+	.max_vfp = 0x7ffe,
+	.mmclk_by_datarate = mtk_dsi_set_mmclk_by_datarate_V2,
+};
+
 static const struct mtk_dsi_driver_data mt2701_dsi_driver_data = {
 	.reg_cmdq0_ofs = 0x180, .irq_handler = mtk_dsi_irq,
 	.reg_cmdq1_ofs = 0x204,
@@ -8694,6 +8740,7 @@ static const struct of_device_id mtk_dsi_of_match[] = {
 	{.compatible = "mediatek,mt6833-dsi", .data = &mt6833_dsi_driver_data},
 	{.compatible = "mediatek,mt6879-dsi", .data = &mt6879_dsi_driver_data},
 	{.compatible = "mediatek,mt6855-dsi", .data = &mt6855_dsi_driver_data},
+	{.compatible = "mediatek,mt6835-dsi", .data = &mt6835_dsi_driver_data},
 	{},
 };
 
