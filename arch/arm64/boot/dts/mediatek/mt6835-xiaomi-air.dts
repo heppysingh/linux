@@ -31,6 +31,29 @@
 		status-gpio = <&pio 48 0>;
 	};
 
+	fs15xx: audio-fs15xx {
+		compatible = "foursemi,fs15xx";
+		fsm,dev-type = <1>;
+		fsm,id-gpio = <&pio 47 0>;
+		fsm,cmd-gpio = <&pio 147 0>;
+		fsm,mod-gpio = <&pio 46 0>;
+		pinctrl-names = "fs15xx_id_default",
+				"fs15xx_id_active",
+				"fs15xx_cmd_default",
+				"fs15xx_mod_default";
+		pinctrl-0 = <&fs15xx_id_default>;
+		pinctrl-1 = <&fs15xx_id_active>;
+		pinctrl-2 = <&fs15xx_cmd_default>;
+		pinctrl-3 = <&fs15xx_mod_default>;
+		status = "okay";
+	};
+
+	sound: sound {
+		compatible = "mediatek,mt6835-mt6377-sound";
+		mediatek,platform = <&afe>;
+		mediatek,headset-codec = <&mt6377codec>;
+	};
+
 	memory@40000000 {
 		device_type = "memory";
 		reg = <0x0 0x40000000 0x1 0x0>;
@@ -286,6 +309,42 @@
 			base = <0x580>;
 		};
 
+		accdet: accdet {
+			compatible = "mediatek,mt6377-accdet";
+			accdet-name = "mt63xx-accdet";
+			accdet-mic-vol = <7>;
+			accdet-plugout-debounce = <1>;
+			accdet-mic-mode = <1>;
+			eint_use_ext_res = <0>;
+			headset-mode-setting = <0x500 0x500 1 0x1f0
+						0x800 0x800 0x20 0x44
+						0x4 0x1
+						0x5 0x3 0x3 0x5 0xe>;
+			headset-use-ap-eint = <0>;
+			headset-eint-num = <0>;
+			headset-eint-trig-mode = <1>;
+			headset-key-mode = <0>;
+			headset-three-key-threshold = <0 80 220 400>;
+			headset-three-key-threshold-CDD = <0 121 192 600>;
+			headset-four-key-threshold = <0 58 121 192 400>;
+			io-channels = <&mt6377_auxadc AUXADC_ACCDET>;
+			io-channel-names = "pmic_accdet";
+			nvmem = <&mt6377_efuse>;
+			nvmem-names = "mt63xx-accdet-efuse";
+			status = "okay";
+		};
+
+		mt6377codec: mt6377codec {
+			compatible = "mediatek,mt6377-sound";
+			mediatek,dmic-mode = <0>;
+			mediatek,mic-type = <1 1 1>;
+			io-channels = <&mt6377_auxadc AUXADC_HPOFS_CAL>;
+			io-channel-names = "pmic_hpofs_cal";
+			nvmem = <&mt6377_efuse>;
+			nvmem-names = "pmic-hp-efuse";
+			reg-vaud28-supply = <&mt6377_vaud28>;
+		};
+
 		mt6377keys: mt6377keys {
 			compatible = "mediatek,mt6377-keys";
 			mediatek,long-press-mode = <1>;
@@ -376,6 +435,38 @@
 			mt6377_isink_load: isink-load {
 				regulator-compatible = "isink_load";
 				regulator-name = "mt6377_isink_load";
+			};
+
+			mt6377_vaud18: vaud18 {
+				regulator-compatible = "VAUD18";
+				regulator-name = "mt6377_vaud18";
+				regulator-min-microvolt = <1700000>;
+				regulator-max-microvolt = <1900000>;
+				regulator-enable-ramp-delay = <680>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+
+			mt6377_vaud28: vaud28 {
+				regulator-compatible = "VAUD28";
+				regulator-name = "mt6377_vaud28";
+				regulator-min-microvolt = <2700000>;
+				regulator-max-microvolt = <2900000>;
+				regulator-enable-ramp-delay = <240>;
+				regulator-allowed-modes = <0 2>;
+				regulator-always-on;
+				regulator-allow-set-load;
+			};
+
+			mt6377_vaux18: vaux18 {
+				regulator-compatible = "VAUX18";
+				regulator-name = "mt6377_vaux18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1900000>;
+				regulator-enable-ramp-delay = <240>;
+				regulator-allowed-modes = <0 2>;
+				regulator-always-on;
+				regulator-allow-set-load;
 			};
 		};
 	};
@@ -482,6 +573,138 @@
 			bias-disable;
 		};
 	};
+
+	aud_clk_mosi_off: aud_clk_mosi_off {
+		pins_cmd0_dat {
+			pinmux = <PINMUX_GPIO161__FUNC_GPIO161>;
+			input-enable;
+			bias-pull-down;
+		};
+	};
+
+	aud_clk_mosi_on: aud_clk_mosi_on {
+		pins_cmd0_dat {
+			pinmux = <PINMUX_GPIO161__FUNC_AUD_CLK_MOSI>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+	};
+
+	aud_dat_mosi_off: aud_dat_mosi_off {
+		pins_cmd0_dat {
+			pinmux = <PINMUX_GPIO163__FUNC_GPIO163>;
+			input-enable;
+			bias-pull-down;
+		};
+		pins_cmd1_dat {
+			pinmux = <PINMUX_GPIO164__FUNC_GPIO164>;
+			input-enable;
+			bias-pull-down;
+		};
+	};
+
+	aud_dat_mosi_on: aud_dat_mosi_on {
+		pins_cmd0_dat {
+			pinmux = <PINMUX_GPIO163__FUNC_AUD_DAT_MOSI0>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+		pins_cmd1_dat {
+			pinmux = <PINMUX_GPIO164__FUNC_AUD_DAT_MOSI1>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+	};
+
+	aud_dat_miso0_off: aud_dat_miso0_off {
+		pins_cmd1_dat {
+			pinmux = <PINMUX_GPIO168__FUNC_GPIO168>;
+			input-enable;
+			bias-pull-down;
+		};
+	};
+
+	aud_dat_miso0_on: aud_dat_miso0_on {
+		pins_cmd1_dat {
+			pinmux = <PINMUX_GPIO168__FUNC_AUD_DAT_MISO0>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+	};
+
+	aud_dat_miso1_off: aud_dat_miso1_off {
+		pins_cmd1_dat {
+			pinmux = <PINMUX_GPIO169__FUNC_GPIO169>;
+			input-enable;
+			bias-disable;
+		};
+	};
+
+	aud_dat_miso1_on: aud_dat_miso1_on {
+		pins_cmd1_dat {
+			pinmux = <PINMUX_GPIO169__FUNC_AUD_DAT_MISO1>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+	};
+
+	fs15xx_id_default: fs15xx_id_default {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO47__FUNC_GPIO47>;
+			slew-rate = <0>;
+			bias-disable;
+			output-low;
+		};
+	};
+
+	fs15xx_id_active: fs15xx_id_active {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO47__FUNC_GPIO47>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	fs15xx_cmd_default: fs15xx_cmd_default {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO147__FUNC_GPIO147>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	fs15xx_mod_default: fs15xx_mod_default {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO46__FUNC_GPIO46>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+};
+
+&gpu {
+	mali-supply = <&mt6319_3_vbuck3>;
+	status = "okay";
+};
+
+&afe {
+	status = "okay";
+	pinctrl-names = "aud_clk_mosi_off",
+			"aud_clk_mosi_on",
+			"aud_dat_mosi_off",
+			"aud_dat_mosi_on",
+			"aud_dat_miso0_off",
+			"aud_dat_miso0_on",
+			"aud_dat_miso1_off",
+			"aud_dat_miso1_on";
+	pinctrl-0 = <&aud_clk_mosi_off>;
+	pinctrl-1 = <&aud_clk_mosi_on>;
+	pinctrl-2 = <&aud_dat_mosi_off>;
+	pinctrl-3 = <&aud_dat_mosi_on>;
+	pinctrl-4 = <&aud_dat_miso0_off>;
+	pinctrl-5 = <&aud_dat_miso0_on>;
+	pinctrl-6 = <&aud_dat_miso1_off>;
+	pinctrl-7 = <&aud_dat_miso1_on>;
 };
 
 &dispsys_drm {
