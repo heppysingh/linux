@@ -839,6 +839,55 @@ u64 cpu_logical_map(unsigned int cpu)
 	return __cpu_logical_map[cpu];
 }
 
+#ifdef CONFIG_PINCTRL_MT6835
+static void *__init air_prepare_dtb(void *lk_fdt, void *air_fdt, size_t air_size)
+{
+	static const char *const copy_props[] = {
+		"atag,videolfb",
+		"atag,boot",
+		"atag,mem",
+	};
+	int lk_chosen, dst_chosen, i, len, ret;
+	size_t alloc_size;
+	void *buf;
+
+	if (!lk_fdt)
+		return air_fdt;
+
+	lk_chosen = fdt_path_offset(lk_fdt, "/chosen");
+	if (lk_chosen < 0)
+		return air_fdt;
+
+	alloc_size = PAGE_ALIGN(air_size + SZ_16K);
+	buf = memblock_alloc(alloc_size, SMP_CACHE_BYTES);
+	if (!buf)
+		return air_fdt;
+
+	ret = fdt_open_into(air_fdt, buf, alloc_size);
+	if (ret)
+		return air_fdt;
+
+	dst_chosen = fdt_path_offset(buf, "/chosen");
+	if (dst_chosen < 0)
+		dst_chosen = fdt_add_subnode(buf, 0, "chosen");
+	if (dst_chosen < 0)
+		return air_fdt;
+
+	for (i = 0; i < ARRAY_SIZE(copy_props); i++) {
+		const void *prop = fdt_getprop(lk_fdt, lk_chosen, copy_props[i], &len);
+
+		if (prop && len > 0) {
+			ret = fdt_setprop(buf, dst_chosen, copy_props[i], prop, len);
+			if (ret)
+				pr_warn("AIR-DTB: failed to copy /chosen/%s (%d)\n",
+					copy_props[i], ret);
+		}
+	}
+
+	return buf;
+}
+#endif /* CONFIG_PINCTRL_MT6835 */
+
 void __init __no_sanitize_address setup_arch(char **cmdline_p)
 {
 	setup_initial_init_mm(_text, _etext, _edata, _end);
@@ -974,9 +1023,12 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	extern char air_dtb_start[];
 	extern char air_dtb_end[];
 	if (acpi_disabled) {
-		pr_info("AIR-DTB: switching to embedded mt6835-xiaomi-air.dtb (%d bytes)\n",
-			(int)(air_dtb_end - air_dtb_start));
-		initial_boot_params = air_dtb_start;
+		size_t air_size = (size_t)(air_dtb_end - air_dtb_start);
+
+		pr_info("AIR-DTB: switching to embedded mt6835-xiaomi-air.dtb (%zu bytes)\n",
+			air_size);
+		initial_boot_params = air_prepare_dtb(initial_boot_params,
+						      air_dtb_start, air_size);
 	}
 #endif /* CONFIG_PINCTRL_MT6835 */
 
