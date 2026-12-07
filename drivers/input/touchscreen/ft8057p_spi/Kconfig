@@ -1,0 +1,10 @@
+#
+# Focaltech Touchscreen driver configuration
+#
+
+config TOUCHSCREEN_FTS
+    tristate "Focaltech Touchscreen"
+    depends on SPI
+    help
+      Say Y here if you have Focaltech touch panel.
+      If unsure, say N.

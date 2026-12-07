@@ -346,3 +346,5 @@
 		};
 	};
 };
+
+#include "mt6835-xiaomi-air-touch.dtsi"

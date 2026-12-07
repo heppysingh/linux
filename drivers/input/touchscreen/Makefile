@@ -121,3 +121,6 @@ obj-$(CONFIG_TOUCHSCREEN_IQS7211)	+= iqs7211.o
 obj-$(CONFIG_TOUCHSCREEN_ZINITIX)	+= zinitix.o
 obj-$(CONFIG_TOUCHSCREEN_HIMAX_HX83112B)	+= himax_hx83112b.o
 obj-$(CONFIG_TOUCHSCREEN_NVT_TS_SPI)		+= nt36xxx.o nt36xxx_fw_update.o
+obj-$(CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI)	+= nt36528_spi/
+obj-$(CONFIG_TOUCHSCREEN_FTS)			+= ft8057p_spi/
+obj-$(CONFIG_TOUCHSCREEN_COMMON)		+= lct_tp/ xiaomi_tp/
