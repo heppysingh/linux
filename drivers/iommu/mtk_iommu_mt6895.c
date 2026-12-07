@@ -526,6 +526,18 @@ static const struct mtk_iommu_iova_region mt8192_multi_dom[] = {
 	#endif
 };
 
+static const struct mtk_iommu_iova_region mt6835_multi_dom[] = {
+	{ .iova_base = SZ_4G * 2, .size = (SZ_4G * 2), .type = NORMAL}, /* 0, NORMAL */
+	{ .iova_base = SZ_4K, .size = (SZ_4G * 1 - SZ_4K - SZ_64M), .type = NORMAL}, /* 1, CAM_MDP */
+	{ .iova_base = 0xFC000000ULL, .size = (SZ_64M), .type = PROTECTED}, /* 2, AIE_RESV_64M */
+	{ .iova_base = 0x106000000ULL, .size = SZ_32M, .type = NORMAL}, /* 3, LK_RESV:32MB */
+	{ .iova_base = 0x100000000ULL, .size = 0xA0000000, .type = NORMAL}, /* 4, VDEC_VENC */
+	{ .iova_base = 0x1A0000000ULL, .size = SZ_512M, .type = PROTECTED}, /* 5, VDO_UP_512MB_1 */
+	{ .iova_base = 0x1C0000000ULL, .size = SZ_512M, .type = PROTECTED}, /* 6, VDO_UP_512MB_2 */
+	{ .iova_base = 0x1E0000000ULL, .size = SZ_256M, .type = PROTECTED}, /* 7, VDO_UP_256MB_1 */
+	{ .iova_base = 0x1F0000000ULL, .size = SZ_256M, .type = PROTECTED}, /* 8, VDO_UP_256MB_2 */
+};
+
 /*
  * 0.NORMAL: total: 14.04GB
  *	-NORMAL: 0x1000~0x1FFF_FFFF(512MB)
@@ -1839,7 +1851,8 @@ static int mtk_iommu_attach_device(struct iommu_domain *domain,
 		 * backup/restore path can corrupt INT_MAIN_CONTROL/STA and GCE
 		 * thread22 loses its fetch path intermittently.
 		 */
-		if (data->plat_data->iommu_id != MDP_IOMMU)
+		if (data->plat_data->m4u_plat != M4U_MT6895 ||
+		    data->plat_data->iommu_id != MDP_IOMMU)
 			pm_runtime_put(m4udev);
 	}
 
@@ -3307,6 +3320,23 @@ static const struct mtk_iommu_plat_data mt6853_data = {
 			 {0, 14, 16}, {0, 13, 18, 17}},
 };
 
+static const struct mtk_iommu_plat_data mt6835_data_disp = {
+	.m4u_plat	= M4U_MT6835,
+	.flags          = OUT_ORDER_WR_EN | GET_DOM_ID_LEGACY |
+			  NOT_STD_AXI_MODE | TLB_SYNC_EN | SHARE_PGTABLE |
+			  IOMMU_SEC_BK_EN | IOMMU_MAU_EN |
+			  SKIP_CFG_PORT | IOVA_34_EN | HAS_SMI_SUB_COMM,
+	.hw_list        = &mm_iommu_list,
+	.inv_sel_reg    = REG_MMU_INV_SEL_GEN2,
+	.iommu_id	= DISP_IOMMU,
+	.iommu_type     = MM_IOMMU,
+	.tab_id		= MM_TABLE,
+	.normal_dom	= 0,
+	.iova_region    = mt6835_multi_dom,
+	.iova_region_nr = ARRAY_SIZE(mt6835_multi_dom),
+	.mau_count	= 4,
+};
+
 static const struct mtk_iommu_plat_data mt6855_data_disp = {
 	.m4u_plat	= M4U_MT6855,
 	.flags          = HAS_SUB_COMM | OUT_ORDER_WR_EN | GET_DOM_ID_LEGACY |
@@ -3679,6 +3709,7 @@ static const struct mtk_iommu_plat_data mt8192_data = {
 };
 
 static const struct of_device_id mtk_iommu_of_ids[] = {
+{ .compatible = "mediatek,mt6835-disp-iommu", .data = &mt6835_data_disp},
 { .compatible = "mediatek,mt6895-disp-iommu", .data = &mt6895_data_disp},
 { .compatible = "mediatek,mt6895-mdp-iommu", .data = &mt6895_data_mdp},
 {}

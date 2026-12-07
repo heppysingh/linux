@@ -130,6 +130,7 @@ EXPORT_SYMBOL(skip_poll_sleep);
 bool gce_in_vcp;
 EXPORT_SYMBOL(gce_in_vcp);
 
+#ifdef CONFIG_PINCTRL_MT6895
 static void __iomem *xaga_mminfra_base;
 static void __iomem *xaga_smi_mdp_base;
 static void __iomem *xaga_smi_disp_base;
@@ -137,6 +138,7 @@ static void __iomem *xaga_smi_mdp_sub0_base;
 static void __iomem *xaga_smi_mdp_sub1_base;
 static void __iomem *xaga_larb0_base;
 static void __iomem *xaga_mdp_iommu_base;
+#endif
 
 /* CMDQ log flag */
 int mtk_cmdq_log;
@@ -864,6 +866,7 @@ static void cmdq_task_exec(struct cmdq_pkt *pkt, struct cmdq_thread *thread)
 		writel(CMDQ_THR_IRQ_EN, thread->base + CMDQ_THR_IRQ_ENABLE);
 		writel(CMDQ_THR_ENABLED, thread->base + CMDQ_THR_ENABLE_TASK);
 
+#ifdef CONFIG_PINCTRL_MT6895
 		if (thread->idx == 22) {
 			dma_addr_t dbg_end = cmdq_task_get_end_pa(pkt);
 			u32 xaga_gctl = readl(cmdq->base + GCE_GCTL_VALUE);
@@ -1001,6 +1004,7 @@ static void cmdq_task_exec(struct cmdq_pkt *pkt, struct cmdq_thread *thread)
 				xaga_ost[0], xaga_ost[1], xaga_ost[2], xaga_ost[3],
 				xaga_ost[4], xaga_ost[5], xaga_ost[6], xaga_ost[7]);
 		}
+#endif
 #if IS_ENABLED(CMDQ_MMPROFILE_SUPPORT)
 		mmprofile_log_ex(cmdq_mmp.thread_en, MMPROFILE_FLAG_PULSE,
 			MMP_THD(thread, cmdq), CMDQ_THR_ENABLED);
@@ -2358,6 +2362,7 @@ static int cmdq_probe(struct platform_device *pdev)
 		return PTR_ERR(cmdq->base);
 	}
 
+#ifdef CONFIG_PINCTRL_MT6895
 	if (!xaga_mminfra_base)
 		xaga_mminfra_base = ioremap(0x1e800000, 0x1000);
 	if (!xaga_smi_mdp_base)
@@ -2372,6 +2377,7 @@ static int cmdq_probe(struct platform_device *pdev)
 		xaga_larb0_base = ioremap(0x14021000, 0x1000);
 	if (!xaga_mdp_iommu_base)
 		xaga_mdp_iommu_base = ioremap(0x1e810000, 0x1000);
+#endif
 
 	cmdq->irq = platform_get_irq(pdev, 0);
 	if (!cmdq->irq) {
@@ -2545,6 +2551,7 @@ static const struct of_device_id cmdq_of_ids[] = {
 	{.compatible = "mediatek,mt6779-gce", .data = (void *)&gce_plat_v4},
 	{.compatible = "mediatek,mt6785-gce", .data = (void *)&gce_plat_v4},
 	{.compatible = "mediatek,mt6833-gce", .data = (void *)&gce_plat_v4},
+	{.compatible = "mediatek,mt6835-gce", .data = (void *)&gce_plat_v5},
 	{.compatible = "mediatek,mt6853-gce", .data = (void *)&gce_plat_v4},
 	{.compatible = "mediatek,mt6873-gce", .data = (void *)&gce_plat_v4},
 	{.compatible = "mediatek,mt6877-gce", .data = (void *)&gce_plat_v4},
