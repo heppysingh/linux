@@ -1625,7 +1625,7 @@ static void mtk_iommu_config(struct mtk_iommu_data *data, struct device *dev,
 	int i;
 
 	if (data->plat_data->iommu_type != MM_IOMMU ||
-	    MTK_IOMMU_HAS_FLAG(data->plat_data, SKIP_CFG_PORT))
+	    MTK_IOMMU_HAS_FLAG(data->plat_data, SKIP_CFG_PORT)) {
 		pr_info("XAGA-DOWN IOMMU config dev=%s enable=%d SKIP_CFG_PORT=%d type=%d ids[0]=0x%x larb=%d port=%d dom=%d\n",
 			dev_name(dev), enable,
 			MTK_IOMMU_HAS_FLAG(data->plat_data, SKIP_CFG_PORT),
@@ -1633,6 +1633,7 @@ static void mtk_iommu_config(struct mtk_iommu_data *data, struct device *dev,
 			MTK_M4U_TO_LARB(fwspec->ids[0]),
 			MTK_M4U_TO_PORT(fwspec->ids[0]), domid);
 		return;
+	}
 
 	for (i = 0; i < fwspec->num_ids; ++i) {
 		larbid = MTK_M4U_TO_LARB(fwspec->ids[i]);
@@ -2883,6 +2884,11 @@ repeat:
 	}
 	plarbdev = of_find_device_by_node(smicomm_node);
 	of_node_put(smicomm_node);
+	if (!plarbdev || !device_is_bound(&plarbdev->dev)) {
+		if (plarbdev)
+			put_device(&plarbdev->dev);
+		return -EPROBE_DEFER;
+	}
 	data->smicomm_dev = &plarbdev->dev;
 	pr_info("%s, smi_common:%s, iommu_dev:%s\n", __func__,
 		dev_name(&plarbdev->dev), dev_name(dev));

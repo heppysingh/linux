@@ -3584,6 +3584,8 @@ static int gen_hrt_pattern(struct drm_device *dev)
 
 /**** UT Program end ****/
 
+static DEFINE_MUTEX(layering_rule_kernel_lock);
+
 int mtk_layering_rule_ioctl(struct drm_device *dev, void *data,
 			    struct drm_file *file_priv)
 {
@@ -3593,6 +3595,27 @@ int mtk_layering_rule_ioctl(struct drm_device *dev, void *data,
 	ret = layering_rule_start(disp_info_user, 0, dev);
 	if (ret < 0)
 		DDPPR_ERR("layering_rule_start error:%d\n", ret);
+
+	return 0;
+}
+
+int mtk_layering_rule_kernel_ioctl(struct drm_device *dev,
+				   struct drm_mtk_layering_info *info)
+{
+	int ret, i;
+
+	mutex_lock(&layering_rule_kernel_lock);
+	ret = layering_rule_start(info, 1, dev);
+	if (ret < 0)
+		DDPPR_ERR("layering_rule_start error:%d\n", ret);
+
+	for (i = 0; i < HRT_DISP_TYPE_NUM; i++) {
+		vfree(layering_info.input_config[i]);
+		layering_info.input_config[i] = NULL;
+		vfree(layering_info.mml_cfg[i]);
+		layering_info.mml_cfg[i] = NULL;
+	}
+	mutex_unlock(&layering_rule_kernel_lock);
 
 	return 0;
 }

@@ -2161,8 +2161,10 @@ static irqreturn_t mtk_dsi_irq_status(int irq, void *dev_id)
 	status &= 0xffde;
 	if (status) {
 		writel(~status, dsi->regs + DSI_INTSTA);
-		if (status & BUFFER_UNDERRUN_INT_FLAG) {
+		if ((status & BUFFER_UNDERRUN_INT_FLAG) &&
+		    (!mtk_crtc || atomic_read(&mtk_crtc->force_high_step) == 0)) {
 			struct mtk_drm_private *priv = NULL;
+			bool en = false;
 
 			if (mtk_crtc && mtk_crtc->base.dev)
 				priv = mtk_crtc->base.dev->dev_private;
@@ -2189,6 +2191,8 @@ static irqreturn_t mtk_dsi_irq_status(int irq, void *dev_id)
 
 			if (mtk_crtc)
 				atomic_set(&mtk_crtc->force_high_step, 1);
+
+			mtk_ddp_comp_io_cmd(&dsi->ddp_comp, NULL, IRQ_UNDERRUN, &en);
 		}
 
 		//if (status & INP_UNFINISH_INT_EN)
@@ -7648,14 +7652,18 @@ static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 		break;
 	case IRQ_LEVEL_ALL:
 	{
-		unsigned int inten;
+		unsigned int inten = INP_UNFINISH_INT_EN;
 
 		if (!handle) {
 			DDPPR_ERR("GCE handle is NULL\n");
 			return 0;
 		}
 
-		inten = BUFFER_UNDERRUN_INT_FLAG | INP_UNFINISH_INT_EN;
+		if (comp->mtk_crtc &&
+		    atomic_read(&comp->mtk_crtc->force_high_step) == 1)
+			DDPMSG("IRQ_LEVEL_ALL force_high_step = 1, skip underrun irq\n");
+		else
+			inten |= BUFFER_UNDERRUN_INT_FLAG;
 
 		cmdq_pkt_write(handle, comp->cmdq_base,
 			comp->regs_pa + DSI_INTSTA, 0x0, ~0);
@@ -7683,14 +7691,18 @@ static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 		break;
 	case IRQ_LEVEL_NORMAL:
 	{
-		unsigned int inten;
+		unsigned int inten = 0;
 
 		if (!handle) {
 			DDPPR_ERR("GCE handle is NULL\n");
 			return 0;
 		}
 
-		inten = BUFFER_UNDERRUN_INT_FLAG;
+		if (comp->mtk_crtc &&
+		    atomic_read(&comp->mtk_crtc->force_high_step) == 1)
+			DDPMSG("IRQ_LEVEL_NORMAL force_high_step = 1, skip underrun irq\n");
+		else
+			inten = BUFFER_UNDERRUN_INT_FLAG;
 
 		cmdq_pkt_write(handle, comp->cmdq_base,
 			comp->regs_pa + DSI_INTSTA, 0x0, ~0);
@@ -7714,6 +7726,22 @@ static int mtk_dsi_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 					comp->regs_pa + DSI_INTEN, inten, inten);
 			}
 		}
+	}
+		break;
+	case IRQ_UNDERRUN:
+	{
+		bool *en = (bool *)params;
+		unsigned int reg;
+
+		DDPMSG("IRQ_UNDERRUN %d\n", *en);
+		if (*en)
+			reg = readl_relaxed(comp->regs + DSI_INTEN) |
+			      BUFFER_UNDERRUN_INT_FLAG;
+		else
+			reg = readl_relaxed(comp->regs + DSI_INTEN) &
+			      ~BUFFER_UNDERRUN_INT_FLAG;
+
+		writel_relaxed(reg, comp->regs + DSI_INTEN);
 	}
 		break;
 	case LCM_RESET:
@@ -8708,8 +8736,8 @@ static const struct mtk_dsi_driver_data mt6835_dsi_driver_data = {
 	.need_wait_fifo = true,
 	.dsi_buffer = false,
 	.dsi_new_trail = false,
-	.max_vfp = 0x7ffe,
-	.mmclk_by_datarate = mtk_dsi_set_mmclk_by_datarate_V2,
+	.max_vfp = 0x1194,
+	.mmclk_by_datarate = mtk_dsi_set_mmclk_by_datarate_V1,
 };
 
 static const struct mtk_dsi_driver_data mt2701_dsi_driver_data = {

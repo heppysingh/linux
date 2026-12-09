@@ -26,6 +26,8 @@
 #include <linux/kmemleak.h>
 #include <uapi/linux/sched/types.h>
 #include <drm/drm_auth.h>
+#include <drm/drm_connector.h>
+#include <drm/drm_file.h>
 
 #include "drm_internal.h"
 #include "mtk_drm_crtc.h"
@@ -5130,11 +5132,305 @@ static const struct drm_ioctl_desc mtk_ioctls[] = {
 				0),
 };
 
+#define MT6835_DRM_MTK_CRTC_FENCE_REL	0x14
+#define MT6835_DRM_MTK_GET_PANELS_INFO	0x5a
+#define MT6835_DRM_MTK_KICK_IDLE	0x5b
+#define MT6835_LYE_CRTC			4
+#define MT6835_GET_PANELS_STR_LEN	64
+
+struct drm_mtk_layer_config_v515 {
+	__u32 ovl_id;
+	__u32 src_fmt;
+	int dataspace;
+	__u32 dst_offset_x, dst_offset_y;
+	__u32 dst_width, dst_height;
+	int ext_sel_layer;
+	__u32 src_offset_x, src_offset_y;
+	__u32 src_width, src_height;
+	__u32 layer_caps;
+	__u32 clip;
+	__u64 buffer_alloc_id;
+	__u8 compress;
+	__u8 secure;
+};
+
+struct wb_frame_info_v515 {
+	__u32 fmt;
+	__u32 src_width, src_height;
+	__u32 dst_width, dst_height;
+};
+
+struct drm_mtk_layering_info_v515 {
+	struct drm_mtk_layer_config_v515 __user *input_config[MT6835_LYE_CRTC];
+	int disp_mode[MT6835_LYE_CRTC];
+	int disp_mode_idx[MT6835_LYE_CRTC];
+	int layer_num[MT6835_LYE_CRTC];
+	int gles_head[MT6835_LYE_CRTC];
+	int gles_tail[MT6835_LYE_CRTC];
+	__u32 disp_caps[MT6835_LYE_CRTC];
+	__u32 frame_idx[MT6835_LYE_CRTC];
+	int hrt_num;
+	__u32 disp_idx;
+	__u32 disp_list;
+	int res_idx;
+	__u32 hrt_weight;
+	__u32 hrt_idx;
+	void __user *mml_cfg[MT6835_LYE_CRTC];
+	struct wb_frame_info_v515 wb_cfg[MT6835_LYE_CRTC];
+};
+
+struct mtk_drm_panels_info_v515 {
+	int connector_cnt;
+	int default_connector_id;
+	unsigned int __user *connector_obj_id;
+	char __user * __user *panel_name;
+	unsigned int __user *panel_id;
+};
+
+static long mtk_drm_layering_rule_v515(struct drm_device *dev, void __user *arg)
+{
+	struct drm_mtk_layering_info_v515 v515;
+	struct drm_mtk_layering_info kinfo = {};
+	struct drm_mtk_layer_config_v515 *v_cfg[3] = {};
+	int i, j;
+	long ret = 0;
+
+	if (copy_from_user(&v515, arg, sizeof(v515)))
+		return -EFAULT;
+
+	for (i = 0; i < 3; i++) {
+		int n = v515.layer_num[i];
+
+		kinfo.disp_mode[i] = v515.disp_mode[i];
+		kinfo.disp_mode_idx[i] = v515.disp_mode_idx[i];
+		kinfo.layer_num[i] = n;
+		kinfo.gles_head[i] = v515.gles_head[i];
+		kinfo.gles_tail[i] = v515.gles_tail[i];
+
+		if (n <= 0)
+			continue;
+		if (n > 64 || !v515.input_config[i]) {
+			ret = -EINVAL;
+			goto out_free;
+		}
+
+		v_cfg[i] = kcalloc(n, sizeof(*v_cfg[i]), GFP_KERNEL);
+		kinfo.input_config[i] = kcalloc(n, sizeof(*kinfo.input_config[i]),
+						GFP_KERNEL);
+		if (!v_cfg[i] || !kinfo.input_config[i]) {
+			ret = -ENOMEM;
+			goto out_free;
+		}
+
+		if (copy_from_user(v_cfg[i], v515.input_config[i],
+				   sizeof(*v_cfg[i]) * n)) {
+			ret = -EFAULT;
+			goto out_free;
+		}
+
+		for (j = 0; j < n; j++) {
+			struct drm_mtk_layer_config *dst = &kinfo.input_config[i][j];
+			const struct drm_mtk_layer_config_v515 *src = &v_cfg[i][j];
+
+			dst->ovl_id = src->ovl_id;
+			dst->src_fmt = src->src_fmt;
+			dst->dataspace = src->dataspace;
+			dst->dst_offset_x = src->dst_offset_x;
+			dst->dst_offset_y = src->dst_offset_y;
+			dst->dst_width = src->dst_width;
+			dst->dst_height = src->dst_height;
+			dst->ext_sel_layer = src->ext_sel_layer;
+			dst->src_offset_x = src->src_offset_x;
+			dst->src_offset_y = src->src_offset_y;
+			dst->src_width = src->src_width;
+			dst->src_height = src->src_height;
+			dst->layer_caps = src->layer_caps;
+			dst->clip = src->clip;
+			dst->compress = src->compress;
+			dst->secure = src->secure;
+		}
+	}
+
+	kinfo.hrt_num = v515.hrt_num;
+	kinfo.res_idx = v515.res_idx;
+	kinfo.hrt_weight = v515.hrt_weight;
+	kinfo.hrt_idx = v515.hrt_idx;
+
+	ret = mtk_layering_rule_kernel_ioctl(dev, &kinfo);
+	if (ret)
+		goto out_free;
+
+	for (i = 0; i < 3; i++) {
+		int n = v515.layer_num[i];
+
+		v515.gles_head[i] = kinfo.gles_head[i];
+		v515.gles_tail[i] = kinfo.gles_tail[i];
+		if (n <= 0)
+			continue;
+
+		for (j = 0; j < n; j++) {
+			struct drm_mtk_layer_config *src = &kinfo.input_config[i][j];
+			struct drm_mtk_layer_config_v515 *dst = &v_cfg[i][j];
+
+			dst->ovl_id = src->ovl_id;
+			dst->src_fmt = src->src_fmt;
+			dst->dataspace = src->dataspace;
+			dst->dst_offset_x = src->dst_offset_x;
+			dst->dst_offset_y = src->dst_offset_y;
+			dst->dst_width = src->dst_width;
+			dst->dst_height = src->dst_height;
+			dst->ext_sel_layer = src->ext_sel_layer;
+			dst->src_offset_x = src->src_offset_x;
+			dst->src_offset_y = src->src_offset_y;
+			dst->src_width = src->src_width;
+			dst->src_height = src->src_height;
+			dst->layer_caps = src->layer_caps;
+			dst->clip = src->clip;
+			dst->compress = src->compress;
+			dst->secure = src->secure;
+		}
+
+		if (copy_to_user(v515.input_config[i], v_cfg[i],
+				 sizeof(*v_cfg[i]) * n)) {
+			ret = -EFAULT;
+			goto out_free;
+		}
+	}
+
+	v515.hrt_num = kinfo.hrt_num;
+	v515.res_idx = kinfo.res_idx;
+	v515.hrt_weight = kinfo.hrt_weight;
+	v515.hrt_idx = kinfo.hrt_idx;
+
+	if (copy_to_user(arg, &v515, sizeof(v515)))
+		ret = -EFAULT;
+
+out_free:
+	for (i = 0; i < 3; i++) {
+		kfree(v_cfg[i]);
+		kfree(kinfo.input_config[i]);
+	}
+	return ret;
+}
+
+static long mtk_drm_get_panels_info_v515(struct drm_device *dev, void __user *arg)
+{
+	struct mtk_drm_private *priv = dev->dev_private;
+	struct mtk_drm_panels_info_v515 info;
+	struct drm_connector_list_iter iter;
+	struct drm_connector *conn;
+	struct mtk_ddp_comp *dsi_comp;
+	const char *panel_name = NULL;
+	char name_buf[MT6835_GET_PANELS_STR_LEN] = {};
+	unsigned int obj_ids[4] = {};
+	int dsi_cnt = 0;
+	int default_conn_id = -1;
+
+	if (copy_from_user(&info, arg, sizeof(info)))
+		return -EFAULT;
+
+	dsi_comp = priv->ddp_comp[DDP_COMPONENT_DSI0];
+	if (!dsi_comp)
+		dsi_comp = priv->ddp_comp[DDP_COMPONENT_DSI1];
+	if (!dsi_comp)
+		return -ENXIO;
+
+	mtk_ddp_comp_io_cmd(dsi_comp, NULL, GET_PANEL_NAME, &panel_name);
+	if (panel_name)
+		strscpy(name_buf, panel_name, sizeof(name_buf));
+
+	drm_connector_list_iter_begin(dev, &iter);
+	drm_for_each_connector_iter(conn, &iter) {
+		if (conn->connector_type != DRM_MODE_CONNECTOR_DSI)
+			continue;
+		if (default_conn_id < 0)
+			default_conn_id = conn->base.id;
+		if (dsi_cnt < ARRAY_SIZE(obj_ids))
+			obj_ids[dsi_cnt] = conn->base.id;
+		dsi_cnt++;
+	}
+	drm_connector_list_iter_end(&iter);
+
+	if (info.connector_cnt == -1) {
+		info.connector_cnt = dsi_cnt;
+		info.default_connector_id = default_conn_id;
+		return copy_to_user(arg, &info, sizeof(info)) ? -EFAULT : 0;
+	}
+
+	if (info.connector_cnt <= 0 || info.connector_cnt > dsi_cnt)
+		return -EINVAL;
+
+	if (copy_to_user(info.connector_obj_id, obj_ids,
+			 sizeof(unsigned int) * info.connector_cnt))
+		return -EFAULT;
+
+	for (int i = 0; i < info.connector_cnt; i++) {
+		char __user *uname = NULL;
+
+		if (get_user(uname, info.panel_name + i))
+			return -EFAULT;
+		if (copy_to_user(uname, name_buf, sizeof(name_buf)))
+			return -EFAULT;
+	}
+
+	return 0;
+}
+
+static long mtk_drm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+{
+	struct drm_file *file_priv = filp->private_data;
+	struct drm_device *dev = file_priv->minor->dev;
+	struct mtk_drm_private *priv = dev ? dev->dev_private : NULL;
+
+	if (priv && priv->data && priv->data->mmsys_id == MMSYS_MT6835 &&
+	    _IOC_TYPE(cmd) == DRM_IOCTL_BASE) {
+		unsigned int nr = _IOC_NR(cmd);
+
+		if (nr == DRM_COMMAND_BASE + DRM_MTK_LAYERING_RULE &&
+		    _IOC_SIZE(cmd) == sizeof(struct drm_mtk_layering_info_v515))
+			return mtk_drm_layering_rule_v515(dev, (void __user *)arg);
+
+		if (nr == DRM_COMMAND_BASE + MT6835_DRM_MTK_CRTC_FENCE_REL) {
+#ifdef MTK_DRM_FENCE_SUPPORT
+			struct drm_mtk_fence args;
+			struct drm_crtc *crtc;
+
+			if (copy_from_user(&args, (void __user *)arg, sizeof(args)))
+				return -EFAULT;
+			crtc = drm_crtc_find(dev, file_priv, args.crtc_id);
+			if (!crtc)
+				return -ENOENT;
+			mtk_drm_crtc_release_fence(crtc);
+#endif
+			return 0;
+		}
+
+		if (nr == DRM_COMMAND_BASE + MT6835_DRM_MTK_GET_PANELS_INFO)
+			return mtk_drm_get_panels_info_v515(dev, (void __user *)arg);
+
+		if (nr == DRM_COMMAND_BASE + MT6835_DRM_MTK_KICK_IDLE) {
+			unsigned int crtc_id;
+			struct drm_crtc *crtc;
+
+			if (copy_from_user(&crtc_id, (void __user *)arg,
+					   sizeof(crtc_id)))
+				return -EFAULT;
+			crtc = drm_crtc_find(dev, file_priv, crtc_id);
+			if (!crtc)
+				return -ENOENT;
+			mtk_drm_idlemgr_kick(__func__, crtc, 1);
+			return 0;
+		}
+	}
+
+	return drm_ioctl(filp, cmd, arg);
+}
+
 static const struct file_operations mtk_drm_fops = {
 	.owner = THIS_MODULE,
 	.open = drm_open,
 	.release = drm_release,
-	.unlocked_ioctl = drm_ioctl,
+	.unlocked_ioctl = mtk_drm_ioctl,
 	.mmap = mtk_drm_gem_mmap,
 	.poll = drm_poll,
 	.read = drm_read,

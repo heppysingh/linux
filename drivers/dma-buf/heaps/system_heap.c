@@ -29,13 +29,22 @@ struct system_heap_buffer {
 	struct sg_table sg_table;
 	int vmap_cnt;
 	void *vaddr;
+	bool uncached;
 };
+
+struct system_heap_priv {
+	bool uncached;
+};
+
+static struct system_heap_priv cached_heap_priv = { .uncached = false };
+static struct system_heap_priv uncached_heap_priv = { .uncached = true };
 
 struct dma_heap_attachment {
 	struct device *dev;
 	struct sg_table table;
 	struct list_head list;
 	bool mapped;
+	bool uncached;
 };
 
 #define LOW_ORDER_GFP (GFP_HIGHUSER | __GFP_ZERO)
@@ -90,6 +99,7 @@ static int system_heap_attach(struct dma_buf *dmabuf,
 	a->dev = attachment->dev;
 	INIT_LIST_HEAD(&a->list);
 	a->mapped = false;
+	a->uncached = buffer->uncached;
 
 	attachment->priv = a;
 
@@ -119,9 +129,10 @@ static struct sg_table *system_heap_map_dma_buf(struct dma_buf_attachment *attac
 {
 	struct dma_heap_attachment *a = attachment->priv;
 	struct sg_table *table = &a->table;
+	unsigned long attrs = a->uncached ? DMA_ATTR_SKIP_CPU_SYNC : 0;
 	int ret;
 
-	ret = dma_map_sgtable(attachment->dev, table, direction, 0);
+	ret = dma_map_sgtable(attachment->dev, table, direction, attrs);
 	if (ret)
 		return ERR_PTR(ret);
 
@@ -134,9 +145,10 @@ static void system_heap_unmap_dma_buf(struct dma_buf_attachment *attachment,
 				      enum dma_data_direction direction)
 {
 	struct dma_heap_attachment *a = attachment->priv;
+	unsigned long attrs = a->uncached ? DMA_ATTR_SKIP_CPU_SYNC : 0;
 
 	a->mapped = false;
-	dma_unmap_sgtable(attachment->dev, table, direction, 0);
+	dma_unmap_sgtable(attachment->dev, table, direction, attrs);
 }
 
 static int system_heap_dma_buf_begin_cpu_access(struct dma_buf *dmabuf,
@@ -144,6 +156,9 @@ static int system_heap_dma_buf_begin_cpu_access(struct dma_buf *dmabuf,
 {
 	struct system_heap_buffer *buffer = dmabuf->priv;
 	struct dma_heap_attachment *a;
+
+	if (buffer->uncached)
+		return 0;
 
 	mutex_lock(&buffer->lock);
 
@@ -165,6 +180,9 @@ static int system_heap_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
 {
 	struct system_heap_buffer *buffer = dmabuf->priv;
 	struct dma_heap_attachment *a;
+
+	if (buffer->uncached)
+		return 0;
 
 	mutex_lock(&buffer->lock);
 
@@ -188,6 +206,9 @@ static int system_heap_mmap(struct dma_buf *dmabuf, struct vm_area_struct *vma)
 	unsigned long addr = vma->vm_start;
 	struct sg_page_iter piter;
 	int ret;
+
+	if (buffer->uncached)
+		vma->vm_page_prot = pgprot_writecombine(vma->vm_page_prot);
 
 	for_each_sgtable_page(table, &piter, vma->vm_pgoff) {
 		struct page *page = sg_page_iter_page(&piter);
@@ -220,7 +241,8 @@ static void *system_heap_do_vmap(struct system_heap_buffer *buffer)
 		*tmp++ = sg_page_iter_page(&piter);
 	}
 
-	vaddr = vmap(pages, npages, VM_MAP, PAGE_KERNEL);
+	vaddr = vmap(pages, npages, VM_MAP,
+		     buffer->uncached ? pgprot_writecombine(PAGE_KERNEL) : PAGE_KERNEL);
 	vfree(pages);
 
 	if (!vaddr)
@@ -325,6 +347,7 @@ static struct dma_buf *system_heap_allocate(struct dma_heap *heap,
 					    u32 fd_flags,
 					    u64 heap_flags)
 {
+	struct system_heap_priv *priv = dma_heap_get_drvdata(heap);
 	struct system_heap_buffer *buffer;
 	DEFINE_DMA_BUF_EXPORT_INFO(exp_info);
 	unsigned long size_remaining = len;
@@ -344,6 +367,7 @@ static struct dma_buf *system_heap_allocate(struct dma_heap *heap,
 	mutex_init(&buffer->lock);
 	buffer->heap = heap;
 	buffer->len = len;
+	buffer->uncached = priv && priv->uncached;
 
 	INIT_LIST_HEAD(&pages);
 	i = 0;
@@ -376,6 +400,12 @@ static struct dma_buf *system_heap_allocate(struct dma_heap *heap,
 		sg_set_page(sg, page, page_size(page), 0);
 		sg = sg_next(sg);
 		list_del(&page->lru);
+	}
+
+	/* Flush cache before handing out uncached mappings */
+	if (buffer->uncached) {
+		dma_map_sgtable(dma_heap_get_dev(heap), table, DMA_BIDIRECTIONAL, 0);
+		dma_unmap_sgtable(dma_heap_get_dev(heap), table, DMA_BIDIRECTIONAL, 0);
 	}
 
 	/* create the dmabuf */
@@ -412,16 +442,31 @@ static const struct dma_heap_ops system_heap_ops = {
 
 static int __init system_heap_create(void)
 {
-	struct dma_heap_export_info exp_info;
-	struct dma_heap *sys_heap;
+	static const struct {
+		const char *name;
+		struct system_heap_priv *priv;
+	} heaps[] = {
+		{ "system", &cached_heap_priv },
+		{ "mtk_mm", &cached_heap_priv },
+		{ "system-uncached", &uncached_heap_priv },
+		{ "mtk_mm-uncached", &uncached_heap_priv },
+	};
+	int i;
 
-	exp_info.name = "system";
-	exp_info.ops = &system_heap_ops;
-	exp_info.priv = NULL;
+	for (i = 0; i < ARRAY_SIZE(heaps); i++) {
+		struct dma_heap_export_info exp_info = {
+			.name = heaps[i].name,
+			.ops = &system_heap_ops,
+			.priv = heaps[i].priv,
+		};
+		struct dma_heap *heap = dma_heap_add(&exp_info);
 
-	sys_heap = dma_heap_add(&exp_info);
-	if (IS_ERR(sys_heap))
-		return PTR_ERR(sys_heap);
+		if (IS_ERR(heap))
+			return PTR_ERR(heap);
+		if (heaps[i].priv->uncached)
+			dma_coerce_mask_and_coherent(dma_heap_get_dev(heap),
+						     DMA_BIT_MASK(64));
+	}
 
 	return 0;
 }

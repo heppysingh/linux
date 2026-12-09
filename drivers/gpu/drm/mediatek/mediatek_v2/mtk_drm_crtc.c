@@ -4141,6 +4141,7 @@ void mtk_crtc_enable_iommu_runtime(struct mtk_drm_crtc *mtk_crtc,
 		if (priv->data->mmsys_id == MMSYS_MT6983 ||
 			priv->data->mmsys_id == MMSYS_MT6879 ||
 			priv->data->mmsys_id == MMSYS_MT6895 ||
+			priv->data->mmsys_id == MMSYS_MT6835 ||
 			priv->data->mmsys_id == MMSYS_MT6855) {
 			/*set smi_larb_sec_con reg as 1*/
 			mtk_crtc_exec_atf_prebuilt_instr(mtk_crtc, handle);
@@ -6773,7 +6774,7 @@ end:
 }
 
 #ifdef MTK_DRM_FENCE_SUPPORT
-static void mtk_drm_crtc_release_fence(struct drm_crtc *crtc)
+void mtk_drm_crtc_release_fence(struct drm_crtc *crtc)
 {
 	struct mtk_drm_private *priv = crtc->dev->dev_private;
 	unsigned int id = drm_crtc_index(crtc), i;
