@@ -198,24 +198,28 @@
 		compatible = "fixed-clock";
 		#clock-cells = <0>;
 		clock-frequency = <26000000>;
+		clock-output-names = "clk26m";
 	};
 
 	clk13m: oscillator-13m {
 		compatible = "fixed-clock";
 		#clock-cells = <0>;
 		clock-frequency = <13000000>;
+		clock-output-names = "clk13m";
 	};
 
 	clk32k: oscillator-32k {
 		compatible = "fixed-clock";
 		#clock-cells = <0>;
 		clock-frequency = <32000>;
+		clock-output-names = "clk32k";
 	};
 
 	ulposc: oscillator-ulposc {
 		compatible = "fixed-clock";
 		#clock-cells = <0>;
 		clock-frequency = <260000000>;
+		clock-output-names = "ulposc";
 	};
 
 	clk_pmif_sys: clock-pmif-sys {
@@ -261,21 +265,9 @@
 		};
 
 		infracfg_ao: syscon@10001000 {
-			compatible = "mediatek,mt6835-infracfg_ao",
-				     "syscon", "simple-mfd";
+			compatible = "mediatek,mt6835-infracfg_ao", "syscon";
 			reg = <0 0x10001000 0 0x1000>;
 			#clock-cells = <1>;
-
-			infracfg_rst: reset-controller {
-				compatible = "ti,syscon-reset";
-				#reset-cells = <1>;
-				ti,reset-bits = <
-					0xf50 15 0xf54 15 0 0
-					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 0: lvts_ap */
-					0xf20 19 0xf24 19 0 0
-					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 1: lvts_mcu */
-				>;
-			};
 		};
 
 		pio: pinctrl@10005000 {
@@ -310,6 +302,22 @@
 			compatible = "mediatek,mt6835-apmixedsys", "syscon";
 			reg = <0 0x1000c000 0 0x1000>;
 			#clock-cells = <1>;
+		};
+
+		infracfg: syscon@1020e000 {
+			compatible = "mediatek,infracfg", "syscon", "simple-mfd";
+			reg = <0 0x1020e000 0 0x1000>;
+
+			infracfg_rst: reset-controller {
+				compatible = "ti,syscon-reset";
+				#reset-cells = <1>;
+				ti,reset-bits = <
+					0xf50 15 0xf54 15 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 0: lvts_ap */
+					0xf20 19 0xf24 19 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 1: lvts_mcu */
+				>;
+			};
 		};
 
 		emi_bus: syscon@10270000 {
@@ -630,10 +638,51 @@
 			#clock-cells = <1>;
 		};
 
+		ufs_ao_cfg: syscon@112b8000 {
+			compatible = "mediatek,ufs_ao_cfg", "syscon", "simple-mfd";
+			reg = <0 0x112b8000 0 0x1000>;
+
+			ufsaocfg_rst: reset-controller {
+				compatible = "ti,syscon-reset";
+				#reset-cells = <1>;
+				ti,reset-bits = <
+					/* ufs unipro reset */
+					0x48 1 0x4c 1 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 0: unipro */
+				>;
+			};
+		};
+
+		ufs_pdn_cfg: syscon@112bb000 {
+			compatible = "mediatek,ufs_pdn_cfg", "syscon", "simple-mfd";
+			reg = <0 0x112bb000 0 0x1000>;
+
+			ufspdncfg_rst: reset-controller {
+				compatible = "ti,syscon-reset";
+				#reset-cells = <1>;
+				ti,reset-bits = <
+					/* ufs crypto/ufshci reset */
+					0x48 2 0x4c 2 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 0: crypto */
+					0x48 1 0x4c 1 0 0
+					(ASSERT_SET | DEASSERT_SET | STATUS_NONE) /* 1: ufshci */
+				>;
+			};
+		};
+
 		ufshci: ufshci@112b0000 {
 			compatible = "mediatek,mt8183-ufshci";
 			reg = <0 0x112b0000 0 0x2300>;
 			interrupts = <GIC_SPI 393 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&topckgen CLK_TOP_AES_UFSFDE_SEL>,
+				 <&topckgen CLK_TOP_U_SEL>;
+			clock-names = "aes_ufsfde_ck", "ufs_ck";
+			freq-table-hz = <0 0>, <0 0>;
+			power-domains = <&scpsys MT6835_POWER_DOMAIN_UFS0_DORMANT>;
+			resets = <&ufsaocfg_rst 0>,
+				 <&ufspdncfg_rst 0>,
+				 <&ufspdncfg_rst 1>;
+			reset-names = "unipro_rst", "crypto_rst", "hci_rst";
 			mediatek,ufs-disable-mcq;
 			status = "disabled";
 		};
@@ -738,10 +787,21 @@
 				 <&topckgen CLK_TOP_IMG1_SEL>,
 				 <&topckgen CLK_TOP_IPE_SEL>,
 				 <&topckgen CLK_TOP_VDEC_SEL>,
-				 <&topckgen CLK_TOP_VENC_SEL>;
+				 <&topckgen CLK_TOP_VENC_SEL>,
+				 <&dispsys_config CLK_MM_SMI_IOMMU>,
+				 <&mdpsys_config_clk CLK_MDP_SMI0>,
+				 <&pericfg_ao CLK_PERAO_AUDIO_SLV_CKP>,
+				 <&pericfg_ao CLK_PERAO_AUDIO_MST_CKP>,
+				 <&pericfg_ao CLK_PERAO_INTBUS_CKP>,
+				 <&topckgen CLK_TOP_MFG_PLL_SEL>,
+				 <&topckgen CLK_TOP_MFG_REF_SEL>,
+				 <&mfg_top_config CLK_MFGCFG_BG3D>;
 			clock-names = "audio", "cam", "disp", "mdp",
 				      "mm_infra", "mmup", "dip1", "ipe",
-				      "vde", "ven";
+				      "vde", "ven",
+				      "disp-0", "mdp_lp-0",
+				      "audio-0", "audio-1", "audio-2",
+				      "mfg", "mfg_ref", "mfg1-0";
 			infracfg = <&infracfg_ao>;
 			vlpcfg = <&vlpcfg_bus>;
 			nemi_bus = <&emi_bus>;
@@ -1393,12 +1453,12 @@
 				reg = <0x1b0 0x4>;
 			};
 
-			lvts_e_data1: data1@1d0 {
-				reg = <0x1d0 0x10>;
+			lvts_e_data1: data1@1c0 {
+				reg = <0x1c0 0x10>;
 			};
 
-			lvts_e_data2: data2@2f8 {
-				reg = <0x2f8 0x38>;
+			lvts_e_data2: data2@1d0 {
+				reg = <0x1d0 0x18>;
 			};
 		};
 
@@ -1439,7 +1499,7 @@
 			};
 		};
 
-		gpu: gpu@13000000 {
+		gpu: mali@13000000 {
 			compatible = "mediatek,mt6835-mali", "arm,mali-valhall-jm";
 			reg = <0 0x13000000 0 0x4000>;
 			interrupts = <GIC_SPI 271 IRQ_TYPE_LEVEL_HIGH 0>,
@@ -1600,7 +1660,7 @@
 	};
 
 	thermal_zones: thermal-zones {
-		cpu-big0-thermal {
+		cpu_big1 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_0>;
@@ -1614,103 +1674,103 @@
 			};
 		};
 
-		cpu-big1-thermal {
+		cpu_big2 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_1>;
 		};
 
-		cpu-big2-thermal {
+		cpu_big3 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_2>;
 		};
 
-		cpu-big3-thermal {
+		cpu_big4 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS1_3>;
 		};
 
-		cpu-little0-thermal {
+		cpu_little1 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_0>;
 		};
 
-		cpu-little1-thermal {
+		cpu_little2 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_1>;
 		};
 
-		cpu-little2-thermal {
+		cpu_little3 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_2>;
 		};
 
-		cpu-little3-thermal {
+		cpu_little4 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_mcu MT6835_MCU_TS2_3>;
 		};
 
-		gpu0-thermal {
+		gpu1 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS3_0>;
 		};
 
-		gpu1-thermal {
+		gpu2 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS3_1>;
 		};
 
-		soc0-thermal {
+		soc1 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS4_0>;
 		};
 
-		soc1-thermal {
+		soc2 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS4_1>;
 		};
 
-		soc2-thermal {
+		soc3 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS4_2>;
 		};
 
-		soc3-thermal {
+		soc4 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS4_3>;
 		};
 
-		md0-thermal {
+		md1 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS5_0>;
 		};
 
-		md1-thermal {
+		md2 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS5_1>;
 		};
 
-		md2-thermal {
+		md3 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS5_2>;
 		};
 
-		md3-thermal {
+		md4 {
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS5_3>;
