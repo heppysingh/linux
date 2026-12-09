@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+menuconfig MALI_MIDGARD
+	tristate "Arm Mali Valhall/Bifrost JM driver (r38p1)"
+	depends on ARM64 && !DRM_PANFROST
+	select DMA_SHARED_BUFFER
+	select PM_DEVFREQ
+	select DEVFREQ_THERMAL
+	select DEVFREQ_GOV_SIMPLE_ONDEMAND
+	select FW_LOADER
+	select SYNC_FILE
+	help
+	  Arm Mali Midgard/Bifrost/Valhall JM kernel driver (r38p1),
+	  providing /dev/mali0 for proprietary Android libGLES_mali.
+
+if MALI_MIDGARD
+
+config MALI_PLATFORM_NAME
+	string "Platform name"
+	default "devicetree"
+
+config MALI_REAL_HW
+	def_bool y
+
+config MALI_DEVFREQ
+	bool "Enable devfreq support for Mali"
+	depends on PM_DEVFREQ
+	default y
+
+config MALI_DMA_FENCE
+	bool "Enable DMA_BUF fence support for Mali"
+	default y
+
+config MALI_GATOR_SUPPORT
+	bool
+	default n
+
+config MALI_MIDGARD_ENABLE_TRACE
+	bool
+	default n
+
+config MALI_SYSTEM_TRACE
+	bool
+	default n
+
+config MALI_PRFCNT_SET_PRIMARY
+	bool
+	default y
+
+endif

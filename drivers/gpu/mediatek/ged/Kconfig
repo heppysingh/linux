@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config MTK_GPU_GED
+	bool "MediaTek GED (/proc/ged) bridge driver"
+	default n
+	help
+	  Minimal MediaTek GPU Execution Debugger (/proc/ged) bridge driver
+	  providing gralloc_extra metadata FDs (GE_ALLOC, GE_GET, GE_SET,
+	  GE_INFO) and query bridge stubs required by MediaTek Android
+	  allocator/gralloc and GPU userspace HALs.
