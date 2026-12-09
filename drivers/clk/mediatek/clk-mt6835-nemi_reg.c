@@ -35,8 +35,9 @@ static const struct mtk_gate_regs nemi_reg_cg_regs = {
 	}
 
 static const struct mtk_gate nemi_reg_clks[] = {
-	GATE_NEMI_REG(CLK_NEMI_REG_BUS_MON_MODE, "nemi_bus_mon_mode",
-			"f26m_ck"/* parent */, 11),
+	GATE_MTK_FLAGS(CLK_NEMI_REG_BUS_MON_MODE, "nemi_bus_mon_mode",
+			"f26m_ck"/* parent */, &nemi_reg_cg_regs, 11,
+			&mtk_clk_gate_ops_no_setclr_inv, CLK_IS_CRITICAL),
 };
 
 static const struct mtk_clk_desc nemi_reg_mcd = {

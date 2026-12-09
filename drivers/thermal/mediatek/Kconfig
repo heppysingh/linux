@@ -34,4 +34,25 @@ config MTK_LVTS_THERMAL_DEBUGFS
        help
          Enable this option to debug the internals of the device driver.
 
+config MTK_BOARD_NTC
+	tristate "MediaTek on-board TIA NTC thermal sensor driver"
+	depends on HAS_IOMEM
+	help
+	  Enable this option to read on-board NTC thermistors connected
+	  to the MediaTek PMIC TIA interface (e.g. ap_ntc, ltepa_ntc).
+
+config MTK_BACKLIGHT_COOLING
+	tristate "MediaTek backlight cooling device driver"
+	depends on LEDS_MTK
+	help
+	  Enable this option to register lcd-backlight as a thermal
+	  cooling device via setMaxBrightness.
+
+config MTK_CHARGER_COOLING
+	tristate "MediaTek charger cooling device driver"
+	depends on POWER_SUPPLY
+	help
+	  Enable this option to register charger-cooler as a thermal
+	  cooling device throttling charge current.
+
 endif

@@ -342,6 +342,9 @@ static const struct mfd_cell mt6377_devs[] = {
 		.num_resources = ARRAY_SIZE(mt6377_rtc_resources),
 		.resources = mt6377_rtc_resources,
 		.of_compatible = "mediatek,mt6377-rtc",
+	}, {
+		.name = "mt6377-gauge",
+		.of_compatible = "mediatek,mt6377-gauge",
 	},
 };
 

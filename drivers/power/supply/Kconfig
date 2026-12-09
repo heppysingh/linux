@@ -1132,3 +1132,11 @@ config MT6375_BATTERY
 	  "mtk-gauge" and "battery" power supplies (voltage/current/
 	  capacity via coulomb counting + battery profile tables).
 
+config MT6377_BATTERY
+	tristate "MediaTek MT6377 PMIC battery driver"
+	depends on MFD_MTK_SPMI_PMIC && IIO
+	help
+	  MT6377 PMIC battery driver: registers the "battery" power supply
+	  (and automatic battery thermal zone) using MT6377 AUXADC channels
+	  and the paired charger power supply.
+

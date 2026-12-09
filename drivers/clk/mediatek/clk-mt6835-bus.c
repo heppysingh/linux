@@ -38,23 +38,19 @@ static const struct mtk_gate_regs ifrao2_cg_regs = {
 	.sta_ofs = 0x94,
 };
 
-#define GATE_IFRAO0(_id, _name, _parent, _shift) {	\
-		.id = _id,				\
-		.name = _name,				\
-		.parent_name = _parent,			\
-		.regs = &ifrao0_cg_regs,			\
-		.shift = _shift,			\
-		.ops = &mtk_clk_gate_ops_no_setclr,	\
-	}
+#define GATE_IFRAO0_FLAGS(_id, _name, _parent, _shift, _flags)	\
+	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao0_cg_regs, _shift,	\
+		&mtk_clk_gate_ops_no_setclr, _flags)
 
-#define GATE_IFRAO1(_id, _name, _parent, _shift) {	\
-		.id = _id,				\
-		.name = _name,				\
-		.parent_name = _parent,			\
-		.regs = &ifrao1_cg_regs,			\
-		.shift = _shift,			\
-		.ops = &mtk_clk_gate_ops_setclr,	\
-	}
+#define GATE_IFRAO0(_id, _name, _parent, _shift)	\
+	GATE_IFRAO0_FLAGS(_id, _name, _parent, _shift, 0)
+
+#define GATE_IFRAO1_FLAGS(_id, _name, _parent, _shift, _flags)	\
+	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao1_cg_regs, _shift,	\
+		&mtk_clk_gate_ops_setclr, _flags)
+
+#define GATE_IFRAO1(_id, _name, _parent, _shift)	\
+	GATE_IFRAO1_FLAGS(_id, _name, _parent, _shift, 0)
 
 #define GATE_IFRAO2(_id, _name, _parent, _shift) {	\
 		.id = _id,				\
@@ -67,8 +63,8 @@ static const struct mtk_gate_regs ifrao2_cg_regs = {
 
 static const struct mtk_gate ifrao_clks[] = {
 	/* IFRAO0 */
-	GATE_IFRAO0(CLK_IFRAOP_DCM_RG_FORCE, "ifrao_dcmforce",
-			"axi_ck"/* parent */, 2),
+	GATE_IFRAO0_FLAGS(CLK_IFRAOP_DCM_RG_FORCE, "ifrao_dcmforce",
+			"axi_ck"/* parent */, 2, CLK_IS_CRITICAL),
 	/* IFRAO1 */
 	GATE_IFRAO1(CLK_IFRAO_THERM, "ifrao_therm",
 			"axi_ck"/* parent */, 0),
@@ -86,24 +82,24 @@ static const struct mtk_gate ifrao_clks[] = {
 			"axi_ck"/* parent */, 12),
 	GATE_IFRAO1(CLK_IFRAO_CQ_DMA, "ifrao_cq_dma",
 			"axi_ck"/* parent */, 13),
-	GATE_IFRAO1(CLK_IFRAO_CCIF5_MD, "ifrao_ccif5_md",
-			"axi_ck"/* parent */, 15),
+	GATE_IFRAO1_FLAGS(CLK_IFRAO_CCIF5_MD, "ifrao_ccif5_md",
+			"axi_ck"/* parent */, 15, CLK_IS_CRITICAL),
 	GATE_IFRAO1(CLK_IFRAO_CCIF2_AP, "ifrao_ccif2_ap",
 			"axi_ck"/* parent */, 16),
 	GATE_IFRAO1(CLK_IFRAO_CCIF2_MD, "ifrao_ccif2_md",
 			"axi_ck"/* parent */, 17),
 	GATE_IFRAO1(CLK_IFRAO_DPMAIF_MAIN, "ifrao_dpmaif_main",
 			"dpmaif_main_ck"/* parent */, 22),
-	GATE_IFRAO1(CLK_IFRAO_CCIF4_AP, "ifrao_ccif4_ap",
-			"axi_ck"/* parent */, 23),
+	GATE_IFRAO1_FLAGS(CLK_IFRAO_CCIF4_AP, "ifrao_ccif4_ap",
+			"axi_ck"/* parent */, 23, CLK_IS_CRITICAL),
 	GATE_IFRAO1(CLK_IFRAO_CCIF4_MD, "ifrao_ccif4_md",
 			"axi_ck"/* parent */, 24),
 	GATE_IFRAO1(CLK_IFRAO_RG_MMW_DPMAIF26M_CK, "ifrao_dpmaif_26m",
 			"f26m_ck"/* parent */, 25),
-	GATE_IFRAO1(CLK_IFRAO_RG_MEM_SUB_CK, "ifrao_mem_sub_ck",
-			"mem_sub_ck"/* parent */, 26),
-	GATE_IFRAO1(CLK_IFRAO_AES_TOP0, "ifrao_aes_top0",
-			"axi_ck"/* parent */, 28),
+	GATE_IFRAO1_FLAGS(CLK_IFRAO_RG_MEM_SUB_CK, "ifrao_mem_sub_ck",
+			"mem_sub_ck"/* parent */, 26, CLK_IS_CRITICAL),
+	GATE_IFRAO1_FLAGS(CLK_IFRAO_AES_TOP0, "ifrao_aes_top0",
+			"axi_ck"/* parent */, 28, CLK_IS_CRITICAL),
 	/* IFRAO2 */
 	GATE_IFRAO2(CLK_IFRAO_I2C_DUMMY_0, "ifrao_i2c_dummy_0",
 			"i2c_ck"/* parent */, 0),
