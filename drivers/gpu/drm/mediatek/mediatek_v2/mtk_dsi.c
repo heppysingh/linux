@@ -14,6 +14,7 @@
 #include <linux/delay.h>
 #include <linux/vmalloc.h>
 #include <linux/clk.h>
+#include <linux/init.h>
 #include <linux/sched.h>
 #include <linux/sched/clock.h>
 #include <linux/component.h>
@@ -8772,6 +8773,48 @@ static const struct of_device_id mtk_dsi_of_match[] = {
 	{},
 };
 
+static struct device_node *mtk_dsi_find_active_endpoint(struct device_node *np)
+{
+	static const char *const panel_tags[] = {
+		"43_02_0a",
+		"35_03_0b",
+		"43_02_0c",
+	};
+	const char *active_tag = NULL;
+	struct device_node *ep = NULL, *first_ep = NULL;
+	int i;
+
+	if (saved_command_line) {
+		for (i = 0; i < ARRAY_SIZE(panel_tags); i++) {
+			if (strstr(saved_command_line, panel_tags[i])) {
+				active_tag = panel_tags[i];
+				break;
+			}
+		}
+	}
+
+	while ((ep = of_graph_get_next_endpoint(np, ep))) {
+		if (!first_ep) {
+			of_node_get(ep);
+			first_ep = ep;
+		}
+		if (active_tag) {
+			struct device_node *remote = of_graph_get_remote_port_parent(ep);
+			const char *compat = remote ?
+				of_get_property(remote, "compatible", NULL) : NULL;
+
+			if (compat && strstr(compat, active_tag)) {
+				of_node_put(remote);
+				of_node_put(first_ep);
+				return ep;
+			}
+			of_node_put(remote);
+		}
+	}
+
+	return first_ep;
+}
+
 static int mtk_dsi_probe(struct platform_device *pdev)
 {
 	struct mtk_dsi *dsi;
@@ -8808,9 +8851,10 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 	dsi->driver_data = (struct mtk_dsi_driver_data *)of_id->data;
 
 	if (!dsi->is_slave) {
-		endpoint = of_graph_get_next_endpoint(dev->of_node, NULL);
+		endpoint = mtk_dsi_find_active_endpoint(dev->of_node);
 		if (endpoint) {
 			remote_node = of_graph_get_remote_port_parent(endpoint);
+			of_node_put(endpoint);
 			if (!remote_node) {
 				dev_err(dev, "No panel connected\n");
 				ret = -ENODEV;

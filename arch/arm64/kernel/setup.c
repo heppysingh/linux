@@ -839,144 +839,6 @@ u64 cpu_logical_map(unsigned int cpu)
 	return __cpu_logical_map[cpu];
 }
 
-#ifdef CONFIG_PINCTRL_MT6835
-static void __init air_sync_active_panel(const void *lk_fdt, void *dst_fdt)
-{
-	int lk_dsi, lk_ports, lk_port, lk_ep, lk_panel_ep, lk_panel_port, lk_panel;
-	int dst_dsi, dst_ports, dst_port, dst_ep, dst_sub;
-	const fdt32_t *ph_prop;
-	const char *compat;
-	uint32_t ph, dst_ph;
-	fdt32_t new_ph;
-	int len, clen, ret;
-
-	lk_dsi = fdt_path_offset(lk_fdt, "/soc/dsi@14017000");
-	if (lk_dsi < 0)
-		lk_dsi = fdt_node_offset_by_compatible(lk_fdt, -1, "mediatek,mt6835-dsi");
-	if (lk_dsi < 0)
-		return;
-
-	lk_ports = fdt_subnode_offset(lk_fdt, lk_dsi, "ports");
-	lk_port = (lk_ports >= 0) ? fdt_subnode_offset(lk_fdt, lk_ports, "port") : -1;
-	lk_ep = (lk_port >= 0) ? fdt_first_subnode(lk_fdt, lk_port) : -1;
-	if (lk_ep < 0)
-		return;
-
-	ph_prop = fdt_getprop(lk_fdt, lk_ep, "remote-endpoint", &len);
-	if (!ph_prop || len < sizeof(*ph_prop))
-		return;
-
-	ph = fdt32_to_cpu(*ph_prop);
-	lk_panel_ep = fdt_node_offset_by_phandle(lk_fdt, ph);
-	lk_panel_port = (lk_panel_ep >= 0) ? fdt_parent_offset(lk_fdt, lk_panel_ep) : -1;
-	lk_panel = (lk_panel_port >= 0) ? fdt_parent_offset(lk_fdt, lk_panel_port) : -1;
-	if (lk_panel < 0)
-		return;
-
-	compat = fdt_getprop(lk_fdt, lk_panel, "compatible", &clen);
-	if (!compat || clen <= 0)
-		return;
-
-	if (strcmp(compat, "dsi_panel_c3v_null_hd_vdo,lcm") == 0) {
-		if (strstr(boot_command_line, "43_02_0a"))
-			compat = "dsi_panel_c3v_43_02_0a_hd_vdo,lcm";
-		else if (strstr(boot_command_line, "35_03_0b"))
-			compat = "dsi_panel_c3v_35_03_0b_hd_vdo,lcm";
-		else if (strstr(boot_command_line, "43_02_0c"))
-			compat = "dsi_panel_c3v_43_02_0c_hd_vdo,lcm";
-	}
-
-	dst_dsi = fdt_path_offset(dst_fdt, "/soc/dsi@14017000");
-	if (dst_dsi < 0)
-		return;
-
-	dst_ports = fdt_subnode_offset(dst_fdt, dst_dsi, "ports");
-	dst_port = (dst_ports >= 0) ? fdt_subnode_offset(dst_fdt, dst_ports, "port") : -1;
-	dst_ep = (dst_port >= 0) ? fdt_first_subnode(dst_fdt, dst_port) : -1;
-	if (dst_ep < 0)
-		return;
-
-	fdt_for_each_subnode(dst_sub, dst_fdt, dst_dsi) {
-		const char *dcompat = fdt_getprop(dst_fdt, dst_sub, "compatible", &len);
-		int dport, dep;
-
-		if (!dcompat || strcmp(dcompat, compat) != 0)
-			continue;
-
-		dport = fdt_subnode_offset(dst_fdt, dst_sub, "port");
-		dep = (dport >= 0) ? fdt_first_subnode(dst_fdt, dport) : -1;
-		if (dep < 0)
-			break;
-
-		dst_ph = fdt_get_phandle(dst_fdt, dep);
-		if (!dst_ph)
-			break;
-
-		new_ph = cpu_to_fdt32(dst_ph);
-		ret = fdt_setprop(dst_fdt, dst_ep, "remote-endpoint",
-				  &new_ph, sizeof(new_ph));
-		if (!ret)
-			pr_info("AIR-DTB: active panel synced to %s (phandle 0x%x)\n",
-				compat, dst_ph);
-		else
-			pr_warn("AIR-DTB: failed to update panel remote-endpoint (%d)\n",
-				ret);
-		return;
-	}
-
-	pr_warn("AIR-DTB: active panel %s not found in embedded DT\n", compat);
-}
-
-static void *__init air_prepare_dtb(void *lk_fdt, void *air_fdt, size_t air_size)
-{
-	static const char *const copy_props[] = {
-		"atag,videolfb",
-		"atag,boot",
-		"atag,mem",
-	};
-	int lk_chosen, dst_chosen, i, len, ret;
-	size_t alloc_size;
-	void *buf;
-
-	if (!lk_fdt)
-		return air_fdt;
-
-	lk_chosen = fdt_path_offset(lk_fdt, "/chosen");
-	if (lk_chosen < 0)
-		return air_fdt;
-
-	alloc_size = PAGE_ALIGN(air_size + SZ_16K);
-	buf = memblock_alloc(alloc_size, SMP_CACHE_BYTES);
-	if (!buf)
-		return air_fdt;
-
-	ret = fdt_open_into(air_fdt, buf, alloc_size);
-	if (ret)
-		return air_fdt;
-
-	dst_chosen = fdt_path_offset(buf, "/chosen");
-	if (dst_chosen < 0)
-		dst_chosen = fdt_add_subnode(buf, 0, "chosen");
-	if (dst_chosen < 0)
-		return air_fdt;
-
-	for (i = 0; i < ARRAY_SIZE(copy_props); i++) {
-		const void *prop = fdt_getprop(lk_fdt, lk_chosen, copy_props[i], &len);
-
-		if (prop && len > 0) {
-			ret = fdt_setprop(buf, dst_chosen, copy_props[i], prop, len);
-			if (ret)
-				pr_warn("AIR-DTB: failed to copy /chosen/%s (%d)\n",
-					copy_props[i], ret);
-		}
-	}
-
-	air_sync_active_panel(lk_fdt, buf);
-
-	return buf;
-}
-#endif /* CONFIG_PINCTRL_MT6835 */
-
 void __init __no_sanitize_address setup_arch(char **cmdline_p)
 {
 	setup_initial_init_mm(_text, _etext, _edata, _end);
@@ -1095,13 +957,9 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 
 #ifdef CONFIG_PINCTRL_MT6835
 	/*
-	 * Keep LK's mblock-R[17] "framebuffer" (0xff1ef000..0xfffff000) in the
-	 * linear map: mtk_drm frees those reserved pages via free_fb_buf() ->
-	 * free_reserved_page() after the first compositor frame, and marking
-	 * them nomap caused clear_page() faults once reallocated by Mali/MM.
-	 * Only reserve and mark ramoops (0x48090000..0x48170000) nomap before
-	 * paging_init() because air_prepare_dtb() switches DTs afterwards; this
-	 * avoids cache aliasing and preserves pstore across warm reboots.
+	 * Reserve and mark ramoops (0x48090000..0x48170000) nomap before
+	 * paging_init() to avoid cache aliasing and preserve pstore across
+	 * warm reboots without conflicting with LK mblock insertion in DT.
 	 */
 	if (acpi_disabled) {
 		memblock_reserve(0x48090000, 0xe0000);
@@ -1110,25 +968,6 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 #endif
 
 	paging_init();
-
-#ifdef CONFIG_PINCTRL_MT6835
-	/*
-	 * AIR: LK already parsed stock vendor_boot DTB + dtbo and populated
-	 * /memory and /reserved-memory/mblock-* (consumed above by
-	 * setup_machine_fdt() and arm64_memblock_init()). Switch now to our
-	 * embedded mainline mt6835-xiaomi-air.dtb before unflattening.
-	 */
-	extern char air_dtb_start[];
-	extern char air_dtb_end[];
-	if (acpi_disabled) {
-		size_t air_size = (size_t)(air_dtb_end - air_dtb_start);
-
-		pr_info("AIR-DTB: switching to embedded mt6835-xiaomi-air.dtb (%zu bytes)\n",
-			air_size);
-		initial_boot_params = air_prepare_dtb(initial_boot_params,
-						      air_dtb_start, air_size);
-	}
-#endif /* CONFIG_PINCTRL_MT6835 */
 
 	acpi_table_upgrade();
 

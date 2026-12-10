@@ -47,7 +47,8 @@
 	};
 
 	chosen {
-		bootargs = "8250.nr_uarts=2 clk_ignore_unused console=tty0 log_buf_len=2M";
+		bootargs = "console=tty0 root=/dev/ram 8250.nr_uarts=2 firmware_class.path=/vendor/firmware androidboot.hardware=mt6835 clk_ignore_unused log_buf_len=2M";
+		kaslr-seed = <0x0 0x0>;
 	};
 
 	simtray: simtray {
@@ -78,27 +79,15 @@
 		mediatek,headset-codec = <&mt6377codec>;
 	};
 
-	memory@40000000 {
+	memory {
 		device_type = "memory";
-		reg = <0x0 0x40000000 0x1 0x0>;
+		reg = <0x0 0x40000000 0x0 0x40000000>;
 	};
 
 	reserved-memory {
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
-
-		/* pstore/ramoops matching stock mblock-R[3] (0x48090000..0x48170000) */
-		ramoops@48090000 {
-			compatible = "ramoops";
-			reg = <0x0 0x48090000 0x0 0xe0000>;
-			record-size = <0x40000>;
-			console-size = <0x40000>;
-			pmsg-size = <0x10000>;
-			ecc-size = <0>;
-			max-reason = <5>;
-			no-map;
-		};
 	};
 };
 
@@ -874,16 +863,23 @@
 
 	ports {
 		port {
-			dsi_out: endpoint {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			dsi_out: endpoint@0 {
+				reg = <0>;
 				remote-endpoint = <&panel_in1>;
 			};
-			dsi_out2: endpoint2 {
+			dsi_out2: endpoint@1 {
+				reg = <1>;
 				remote-endpoint = <&panel_in2>;
 			};
-			dsi_out3: endpoint3 {
+			dsi_out3: endpoint@2 {
+				reg = <2>;
 				remote-endpoint = <&panel_in3>;
 			};
-			dsi_out4: endpoint4 {
+			dsi_out4: endpoint@3 {
+				reg = <3>;
 				remote-endpoint = <&panel_in4>;
 			};
 		};

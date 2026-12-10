@@ -89,15 +89,6 @@ OBJCOPYFLAGS_xaga-dtb.o := -I binary -O elf64-littleaarch64 -B aarch64 \
 	--rename-section .data=.rodata,alloc,readonly
 endif
 
-# AIR: embed mt6835-xiaomi-air.dtb into Image so LK can keep stock DTB/DTBO and
-# inject mblock reserved-memory before setup.c switches to the mainline DTB.
-ifeq ($(CONFIG_PINCTRL_MT6835),y)
-obj-$(CONFIG_OF) += air-dtb.o
-$(objtree)/arch/arm64/boot/dts/mediatek/mt6835-xiaomi-air.dtb: FORCE
-	$(Q)$(MAKE) $(build)=arch/arm64/boot/dts/mediatek $@
-$(obj)/air-dtb.o: $(objtree)/arch/arm64/boot/dts/mediatek/mt6835-xiaomi-air.dtb FORCE
-endif
-
 obj-y					+= probes/
 obj-y					+= head.o
 always-$(KBUILD_BUILTIN)		+= vmlinux.lds

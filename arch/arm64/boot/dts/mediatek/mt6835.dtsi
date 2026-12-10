@@ -848,8 +848,23 @@
 		watchdog: watchdog@1c007000 {
 			compatible = "mediatek,mt6835-wdt",
 				     "mediatek,mt6589-wdt",
-				     "syscon";
+				     "syscon",
+				     "simple-mfd";
 			reg = <0 0x1c007000 0 0x100>;
+
+			reboot-mode {
+				compatible = "syscon-reboot-mode";
+				offset = <0x24>;
+				mask = <0xf>;
+				mode-charger = <1>;
+				mode-recovery = <2>;
+				mode-bootloader = <3>;
+				mode-dm-verity-dev-corrupt = <4>;
+				mode-kpoc = <5>;
+				mode-ddr-reserve = <6>;
+				mode-meta = <7>;
+				mode-rpmbpk = <8>;
+			};
 		};
 
 		vlpcfg_bus: syscon@1c00c000 {
@@ -1694,6 +1709,68 @@
 				max-hw-brightness = <2047>;
 				led_mode = <4>;
 			};
+		};
+
+		/* LK io_task app_load_scp() asserts if "mediatek,scp" is missing or disabled */
+		scp: scp@1c700000 {
+			compatible = "mediatek,scp";
+			status = "okay";
+			core_0 = "enable";
+			scp_sramSize = <0x80000>;
+			core_nums = <1>;
+			twohart = <1>;
+			scp-dram-region = "enable";
+			scp-protect = "enable";
+			secure_dump = "enable";
+			secure_dump_size = <0x480000>;
+			scp_mem_key = "mediatek,reserve-memory-scp_share";
+			scp-mem-tbl = <0x0 0x0 0x0 0x1 0x4a700 0x0 0x2 0x100000 0x0
+				       0x3 0x180000 0x0 0x4 0x200000 0x0 0x7 0x19000 0x0
+				       0x8 0x10000 0x0 0x9 0x1000 0x0 0xa 0x2000 0x0
+				       0xb 0x100 0x0 0xc 0x100 0x0 0xe 0x19000 0x0>;
+			memorydump = <0x80000 0x3c000 0x3c00 0x400 0x300000>;
+		};
+
+		/* LK io_task app_load_vcp() asserts if "mediatek,vcp" is missing or disabled */
+		vcp: vcp@1ec00000 {
+			compatible = "mediatek,vcp";
+			status = "okay";
+			vcp-support = <0>;
+		};
+
+		/* LK set_fdt_emi_info() asserts on /soc/emicen, /soc/emimpu and /soc/emiisu */
+		emicen: emicen@10219000 {
+			compatible = "mediatek,common-emicen";
+			reg = <0x0 0x10219000 0x0 0x1000>;
+			mediatek,emi-reg = <&emichn>;
+			a2d_hash = <0x7>;
+			a2d_disph = <0x0>;
+		};
+
+		emichn: emichn@10245000 {
+			compatible = "mediatek,common-emichn";
+			reg = <0x0 0x10245000 0x0 0x1000>,
+			      <0x0 0x10235000 0x0 0x1000>;
+		};
+
+		emiisu: emiisu {
+			compatible = "mediatek,common-emiisu";
+			ctrl_intf = <0x1>;
+		};
+
+		emimpu: emimpu@10226000 {
+			compatible = "mediatek,common-emimpu";
+			reg = <0x0 0x10226000 0x0 0x1000>;
+			mediatek,emi-reg = <&emicen>;
+			interrupts = <GIC_SPI 0xd5 IRQ_TYPE_LEVEL_HIGH 0>;
+			region_cnt = <0x20>;
+			domain_cnt = <0x10>;
+			addr_align = <0x10>;
+			dump = <0x1f0 0x1f8 0x1fc>;
+			clear = <0x160 0xffffffff 0x10 0x200 0x03 0x10 0x1f0 0x80000000 0x01>;
+			clear_md = <0x1fc 0x80000000 0x01>;
+			ctrl_intf = <0x1>;
+			slverr = <0x0>;
 		};
 	};
 
