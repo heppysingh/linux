@@ -17,7 +17,7 @@
  */
 
 
-/ {
+&{/} {
 	xiaomi_touch: xiaomi_touch {
 		status = "okay";
 		compatible = "xiaomi-touch";

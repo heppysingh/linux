@@ -6,50 +6,21 @@
  */
 
 /dts-v1/;
-#include <dt-bindings/iio/mt635x-auxadc.h>
-#include <dt-bindings/usb/pd.h>
-#include "mt6835.dtsi"
+/plugin/;
 
-/ {
+#include <dt-bindings/clock/mt6835-clk.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/iio/mt635x-auxadc.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/phy/phy.h>
+#include <dt-bindings/spmi/spmi.h>
+#include <dt-bindings/usb/pd.h>
+#include "mt6835-pinfunc.h"
+
+&{/} {
 	model = "Xiaomi Redmi 13C 5G / POCO M6 5G (air)";
 	chassis-type = "handset";
 	compatible = "xiaomi,air", "mediatek,mt6835";
-
-	#address-cells = <2>;
-	#size-cells = <2>;
-
-	aliases {
-		serial0 = &uart0;
-		i2c0 = &i2c0;
-		i2c1 = &i2c1;
-		i2c2 = &i2c2;
-		i2c3 = &i2c3;
-		i2c4 = &i2c4;
-		i2c5 = &i2c5;
-		i2c6 = &i2c6;
-		i2c7 = &i2c7;
-		i2c8 = &i2c8;
-		i2c9 = &i2c9;
-		i2c10 = &i2c10;
-		i2c11 = &i2c11;
-		ovl0 = &disp_ovl0;
-		ovl4 = &disp_ovl1_2l;
-		rdma0 = &disp_rdma0;
-		wdma0 = &disp_wdma0;
-		dsi0 = &dsi0;
-		rsz0 = &disp_rsz0;
-		color0 = &disp_color0;
-		ccorr0 = &disp_ccorr0;
-		aal0 = &disp_aal0;
-		gamma0 = &disp_gamma0;
-		dither0 = &disp_dither0;
-		postmask0 = &disp_postmask0;
-	};
-
-	chosen {
-		bootargs = "console=tty0 root=/dev/ram 8250.nr_uarts=2 firmware_class.path=/vendor/firmware androidboot.hardware=mt6835 clk_ignore_unused log_buf_len=2M";
-		kaslr-seed = <0x0 0x0>;
-	};
 
 	simtray: simtray {
 		compatible = "xiaomi,simtray-status";
@@ -79,16 +50,6 @@
 		mediatek,headset-codec = <&mt6377codec>;
 	};
 
-	memory {
-		device_type = "memory";
-		reg = <0x0 0x40000000 0x0 0x40000000>;
-	};
-
-	reserved-memory {
-		#address-cells = <2>;
-		#size-cells = <2>;
-		ranges;
-	};
 };
 
 &uart0 {
@@ -690,7 +651,7 @@
 	};
 };
 
-/ {
+&{/} {
 	tboard_thermistor1: thermal-ntc1@1c023528 {
 		compatible = "mediatek,mt6377-tia-ntc";
 		reg = <0 0x1c023528 0 0x4>;

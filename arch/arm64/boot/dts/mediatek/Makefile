@@ -113,6 +113,13 @@ DTC_FLAGS_mt7988a-bananapi-bpi-r4 := -@
 DTC_FLAGS_mt7988a-bananapi-bpi-r4-2g5 := -@
 DTC_FLAGS_mt8395-radxa-nio-12l := -@
 
-# Always build the air and xaga DTBs so they are available for embedding and packaging.
+# Build MT6835 base DTB, air board DTBO overlay, and composite DTB + xaga DTB.
+dtb-$(CONFIG_ARCH_MEDIATEK) += mt6835.dtb
+dtb-$(CONFIG_ARCH_MEDIATEK) += air.dtbo
+mt6835-xiaomi-air-dtbs := mt6835.dtb air.dtbo
+dtb-$(CONFIG_ARCH_MEDIATEK) += mt6835-xiaomi-air.dtb
+
+always-y += mt6835.dtb
+always-y += air.dtbo
 always-y += mt6835-xiaomi-air.dtb
 always-y += mt6895-xiaomi-xaga.dtb
