@@ -889,12 +889,31 @@ static void mtk_ovl_disable_vblank(struct mtk_ddp_comp *comp,
 static int mtk_ovl_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 			  enum mtk_ddp_io_cmd io_cmd, void *params);
 
+static void mtk_ovl_datapath_config(struct mtk_ddp_comp *comp,
+				    struct cmdq_pkt *handle)
+{
+	unsigned int value = 0, mask = 0;
+
+	SET_VAL_MASK(value, mask, 1, FLD_RDMA_BURST_CON1_BURST16_EN);
+	cmdq_pkt_write(handle, comp->cmdq_base,
+		       comp->regs_pa + DISP_REG_OVL_RDMA_BURST_CON1,
+		       value, mask);
+
+	value = 0;
+	mask = 0;
+	SET_VAL_MASK(value, mask, 1, DATAPATH_CON_FLD_LAYER_SMI_ID_EN);
+	SET_VAL_MASK(value, mask, 1, DATAPATH_CON_FLD_GCLAST_EN);
+	SET_VAL_MASK(value, mask, 1, DATAPATH_CON_FLD_OUTPUT_CLAMP);
+	cmdq_pkt_write(handle, comp->cmdq_base,
+		       comp->regs_pa + DISP_REG_OVL_DATAPATH_CON,
+		       value, mask);
+}
+
 static void mtk_ovl_start(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 {
 	unsigned int val;
 	struct mtk_disp_ovl *ovl = comp_to_ovl(comp);
 	const struct compress_info *compr_info = ovl->data->compr_info;
-	unsigned int value = 0, mask = 0;
 
 	DDPDBG("%s+ %s\n", __func__, mtk_dump_comp_str(comp));
 
@@ -914,20 +933,7 @@ static void mtk_ovl_start(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 		       comp->regs_pa + DISP_REG_OVL_SRC_CON,
 		       DISP_OVL_FORCE_RELAY_MODE, DISP_OVL_FORCE_RELAY_MODE);
 
-
-	SET_VAL_MASK(value, mask, 1, FLD_RDMA_BURST_CON1_BURST16_EN);
-	cmdq_pkt_write(handle, comp->cmdq_base,
-		       comp->regs_pa + DISP_REG_OVL_RDMA_BURST_CON1,
-		       value, mask);
-
-	value = 0;
-	mask = 0;
-	SET_VAL_MASK(value, mask, 1, DATAPATH_CON_FLD_LAYER_SMI_ID_EN);
-	SET_VAL_MASK(value, mask, 1, DATAPATH_CON_FLD_GCLAST_EN);
-	SET_VAL_MASK(value, mask, 1, DATAPATH_CON_FLD_OUTPUT_CLAMP);
-	cmdq_pkt_write(handle, comp->cmdq_base,
-		       comp->regs_pa + DISP_REG_OVL_DATAPATH_CON,
-		       value, mask);
+	mtk_ovl_datapath_config(comp, handle);
 
 	/* Enable feedback real BW consumed from OVL */
 	cmdq_pkt_write(handle, comp->cmdq_base,
@@ -3672,8 +3678,17 @@ mtk_ovl_config_trigger(struct mtk_ddp_comp *comp, struct cmdq_pkt *pkt,
 	}
 }
 
+static void mtk_ovl_first_cfg(struct mtk_ddp_comp *comp,
+			      struct mtk_ddp_config *cfg,
+			      struct cmdq_pkt *handle)
+{
+	mtk_ovl_config(comp, cfg, handle);
+	mtk_ovl_datapath_config(comp, handle);
+}
+
 static const struct mtk_ddp_comp_funcs mtk_disp_ovl_funcs = {
 	.config = mtk_ovl_config,
+	.first_cfg = mtk_ovl_first_cfg,
 	.start = mtk_ovl_start,
 	.stop = mtk_ovl_stop,
 #ifdef IF_ZERO

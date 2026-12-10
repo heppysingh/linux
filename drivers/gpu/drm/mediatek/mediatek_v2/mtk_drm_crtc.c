@@ -6518,6 +6518,7 @@ void mtk_crtc_first_enable_ddp_config(struct mtk_drm_crtc *mtk_crtc)
 
 	cfg.w = crtc->mode.hdisplay;
 	cfg.h = crtc->mode.vdisplay;
+	cfg.vrefresh = drm_mode_vrefresh(&crtc->mode);
 	cfg.bpc = mtk_crtc->bpc;
 	if (output_comp && drm_crtc_index(crtc) == 0) {
 		cfg.w = mtk_ddp_comp_io_cmd(output_comp, NULL,
@@ -6633,6 +6634,14 @@ void mtk_drm_crtc_first_enable(struct drm_crtc *crtc)
 	/*for dual pipe*/
 	mtk_crtc_prepare_dual_pipe(mtk_crtc);
 
+	/* 1b. Power on MTCMOS and prepare modules before starting GCE/CMDQ so
+	 * DISP IOMMU & SMI are resumed and DSI_INTSTA is cleared first.
+	 */
+	if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL) {
+		mtk_drm_top_clk_prepare_enable(crtc->dev);
+		mtk_crtc_ddp_prepare(mtk_crtc);
+	}
+
 	/* 2. start trigger loop first to keep gce alive */
 	if (mtk_crtc_with_trigger_loop(crtc)) {
 		if (mtk_crtc_with_sodi_loop(crtc) &&
@@ -6646,22 +6655,15 @@ void mtk_drm_crtc_first_enable(struct drm_crtc *crtc)
 
 	pr_err("XAGA-STAGE crtc_first_enable: after first_enable_ddp_config\n");
 
-	if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL) {
-		/* 4. power on mtcmos */
-		mtk_drm_top_clk_prepare_enable(crtc->dev);
+	/* 4. sodi config */
+	if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL &&
+	    priv->data->sodi_config) {
+		struct mtk_ddp_comp *comp;
+		int i, j;
+		bool sodi_en = 1;
 
-		/* 5. prepare modules would be used in this CRTC */
-		mtk_crtc_ddp_prepare(mtk_crtc);
-
-		/* 6. sodi config */
-		if (priv->data->sodi_config) {
-			struct mtk_ddp_comp *comp;
-			int i, j;
-			bool en = 1;
-
-			for_each_comp_in_cur_crtc_path(comp, mtk_crtc, i, j)
-				priv->data->sodi_config(crtc->dev, comp->id, NULL, &en);
-		}
+		for_each_comp_in_cur_crtc_path(comp, mtk_crtc, i, j)
+			priv->data->sodi_config(crtc->dev, comp->id, NULL, &sodi_en);
 	}
 
 	mtk_gce_backup_slot_restore(mtk_crtc);

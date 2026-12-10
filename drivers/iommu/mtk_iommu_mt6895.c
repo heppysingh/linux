@@ -11,6 +11,7 @@
 #include <linux/component.h>
 #include <linux/device.h>
 #include <linux/dma-direct.h>
+#include <linux/dma-map-ops.h>
 #include "dma-iommu.h"
 #include <linux/err.h>
 #include <linux/interrupt.h>
@@ -1714,9 +1715,11 @@ static int mtk_iommu_domain_finalise(struct mtk_iommu_domain *dom,
 	else
 		dom->cfg.oas = 35;
 
+	dom->cfg.coherent_walk = dev_is_dma_coherent(data->dev);
+
 	if (mtee_hypmmu_type2_enabled()) {
-		pr_info("hyp-mmu type2 enabled. turn on coherent_walk\n");
-		dom->cfg.coherent_walk = true;
+		pr_info("hyp-mmu type2 enabled. coherent_walk=%d\n",
+			dom->cfg.coherent_walk);
 		register_share_region(data->plat_data);
 	}
 
