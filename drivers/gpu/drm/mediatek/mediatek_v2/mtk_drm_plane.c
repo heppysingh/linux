@@ -570,7 +570,24 @@ static void mtk_plane_atomic_disable(struct drm_plane *plane,
 #endif
 }
 
+static int mtk_plane_prepare_fb(struct drm_plane *plane,
+				struct drm_plane_state *new_state)
+{
+	/* Dim layers (DRM_FORMAT_C8) intentionally have no GEM backing object;
+	 * MTK DRM handles buffer fencing via mtk_fb_wait/mtk_fence rather than
+	 * drm_gem_plane_helper_prepare_fb().
+	 */
+	return 0;
+}
+
+static void mtk_plane_cleanup_fb(struct drm_plane *plane,
+				 struct drm_plane_state *old_state)
+{
+}
+
 static const struct drm_plane_helper_funcs mtk_plane_helper_funcs = {
+	.prepare_fb = mtk_plane_prepare_fb,
+	.cleanup_fb = mtk_plane_cleanup_fb,
 	.atomic_check = mtk_plane_atomic_check,
 	.atomic_update = mtk_plane_atomic_update,
 	.atomic_disable = mtk_plane_atomic_disable,
