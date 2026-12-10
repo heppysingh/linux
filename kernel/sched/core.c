@@ -9511,6 +9511,19 @@ static int cpu_uclamp_max_show(struct seq_file *sf, void *v)
 	cpu_uclamp_print(sf, UCLAMP_MAX);
 	return 0;
 }
+
+static u64 cpu_uclamp_latency_sensitive_read(struct cgroup_subsys_state *css,
+					     struct cftype *cft)
+{
+	return READ_ONCE(css_tg(css)->latency_sensitive);
+}
+
+static int cpu_uclamp_latency_sensitive_write(struct cgroup_subsys_state *css,
+					      struct cftype *cft, u64 ls)
+{
+	WRITE_ONCE(css_tg(css)->latency_sensitive, ls ? 1U : 0U);
+	return 0;
+}
 #endif /* CONFIG_UCLAMP_TASK_GROUP */
 
 #ifdef CONFIG_GROUP_SCHED_WEIGHT
@@ -10020,6 +10033,12 @@ static struct cftype cpu_legacy_files[] = {
 		.seq_show = cpu_uclamp_max_show,
 		.write = cpu_uclamp_max_write,
 	},
+	{
+		.name = "uclamp.latency_sensitive",
+		.flags = CFTYPE_NOT_ON_ROOT,
+		.read_u64 = cpu_uclamp_latency_sensitive_read,
+		.write_u64 = cpu_uclamp_latency_sensitive_write,
+	},
 #endif
 	{ }	/* Terminate */
 };
@@ -10284,6 +10303,12 @@ static struct cftype cpu_files[] = {
 		.flags = CFTYPE_NOT_ON_ROOT,
 		.seq_show = cpu_uclamp_max_show,
 		.write = cpu_uclamp_max_write,
+	},
+	{
+		.name = "uclamp.latency_sensitive",
+		.flags = CFTYPE_NOT_ON_ROOT,
+		.read_u64 = cpu_uclamp_latency_sensitive_read,
+		.write_u64 = cpu_uclamp_latency_sensitive_write,
 	},
 #endif /* CONFIG_UCLAMP_TASK_GROUP */
 	{ }	/* terminate */

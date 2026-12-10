@@ -13,6 +13,10 @@
 struct sugov_tunables {
 	struct gov_attr_set	attr_set;
 	unsigned int		rate_limit_us;
+	unsigned int		up_rate_limit_us;
+	unsigned int		down_rate_limit_us;
+	struct kobject		ext_kobj;
+	bool			ext_registered;
 };
 
 struct sugov_policy {
@@ -24,6 +28,8 @@ struct sugov_policy {
 	raw_spinlock_t		update_lock;
 	u64			last_freq_update_time;
 	s64			freq_update_delay_ns;
+	s64			up_rate_delay_ns;
+	s64			down_rate_delay_ns;
 	unsigned int		next_freq;
 	unsigned int		cached_raw_freq;
 
@@ -105,7 +111,21 @@ static bool sugov_should_update_freq(struct sugov_policy *sg_policy, u64 time)
 
 	delta_ns = time - sg_policy->last_freq_update_time;
 
-	return delta_ns >= sg_policy->freq_update_delay_ns;
+	return delta_ns >= min3(sg_policy->freq_update_delay_ns,
+				sg_policy->up_rate_delay_ns,
+				sg_policy->down_rate_delay_ns);
+}
+
+static bool sugov_up_down_rate_limit(struct sugov_policy *sg_policy, u64 time,
+				     unsigned int next_freq)
+{
+	s64 delta_ns = time - sg_policy->last_freq_update_time;
+
+	if (next_freq > sg_policy->next_freq)
+		return delta_ns < sg_policy->up_rate_delay_ns;
+	if (next_freq < sg_policy->next_freq)
+		return delta_ns < sg_policy->down_rate_delay_ns;
+	return false;
 }
 
 static bool sugov_update_next_freq(struct sugov_policy *sg_policy, u64 time,
@@ -124,8 +144,11 @@ static bool sugov_update_next_freq(struct sugov_policy *sg_policy, u64 time,
 		if (sg_policy->next_freq == next_freq &&
 		    !cpufreq_driver_test_flags(CPUFREQ_NEED_UPDATE_LIMITS))
 			return false;
-	} else if (sg_policy->next_freq == next_freq) {
-		return false;
+	} else {
+		if (sg_policy->next_freq == next_freq)
+			return false;
+		if (sugov_up_down_rate_limit(sg_policy, time, next_freq))
+			return false;
 	}
 
 	sg_policy->next_freq = next_freq;
@@ -440,8 +463,10 @@ static void sugov_update_single_freq(struct update_util_data *hook, u64 time,
 		sg_policy->cached_raw_freq = cached_freq;
 	}
 
-	if (!sugov_update_next_freq(sg_policy, time, next_f))
+	if (!sugov_update_next_freq(sg_policy, time, next_f)) {
+		sg_policy->cached_raw_freq = cached_freq;
 		return;
+	}
 
 	/*
 	 * This code runs under rq->lock for the target CPU, so it won't run
@@ -525,10 +550,14 @@ sugov_update_shared(struct update_util_data *hook, u64 time, unsigned int flags)
 	ignore_dl_rate_limit(sg_cpu);
 
 	if (sugov_should_update_freq(sg_policy, time)) {
+		unsigned int cached_freq = sg_policy->cached_raw_freq;
+
 		next_f = sugov_next_freq_shared(sg_cpu, time);
 
-		if (!sugov_update_next_freq(sg_policy, time, next_f))
+		if (!sugov_update_next_freq(sg_policy, time, next_f)) {
+			sg_policy->cached_raw_freq = cached_freq;
 			goto unlock;
+		}
 
 		if (sg_policy->policy->fast_switch_enabled)
 			cpufreq_driver_fast_switch(sg_policy->policy, next_f);
@@ -591,20 +620,30 @@ static ssize_t rate_limit_us_show(struct gov_attr_set *attr_set, char *buf)
 	return sprintf(buf, "%u\n", tunables->rate_limit_us);
 }
 
+static void sugov_sync_rate_delays(struct sugov_tunables *tunables)
+{
+	struct sugov_policy *sg_policy;
+
+	list_for_each_entry(sg_policy, &tunables->attr_set.policy_list, tunables_hook) {
+		sg_policy->freq_update_delay_ns = tunables->rate_limit_us * NSEC_PER_USEC;
+		sg_policy->up_rate_delay_ns = tunables->up_rate_limit_us * NSEC_PER_USEC;
+		sg_policy->down_rate_delay_ns = tunables->down_rate_limit_us * NSEC_PER_USEC;
+	}
+}
+
 static ssize_t
 rate_limit_us_store(struct gov_attr_set *attr_set, const char *buf, size_t count)
 {
 	struct sugov_tunables *tunables = to_sugov_tunables(attr_set);
-	struct sugov_policy *sg_policy;
 	unsigned int rate_limit_us;
 
 	if (kstrtouint(buf, 10, &rate_limit_us))
 		return -EINVAL;
 
 	tunables->rate_limit_us = rate_limit_us;
-
-	list_for_each_entry(sg_policy, &attr_set->policy_list, tunables_hook)
-		sg_policy->freq_update_delay_ns = rate_limit_us * NSEC_PER_USEC;
+	tunables->up_rate_limit_us = rate_limit_us;
+	tunables->down_rate_limit_us = rate_limit_us;
+	sugov_sync_rate_delays(tunables);
 
 	return count;
 }
@@ -616,6 +655,78 @@ static struct attribute *sugov_attrs[] = {
 	NULL
 };
 ATTRIBUTE_GROUPS(sugov);
+
+static ssize_t up_rate_limit_us_show(struct kobject *kobj,
+				     struct kobj_attribute *attr, char *buf)
+{
+	struct sugov_tunables *tunables = container_of(kobj, struct sugov_tunables, ext_kobj);
+
+	return sprintf(buf, "%u\n", tunables->up_rate_limit_us);
+}
+
+static ssize_t up_rate_limit_us_store(struct kobject *kobj,
+				      struct kobj_attribute *attr,
+				      const char *buf, size_t count)
+{
+	struct sugov_tunables *tunables = container_of(kobj, struct sugov_tunables, ext_kobj);
+	unsigned int up_rate_limit_us;
+
+	if (kstrtouint(buf, 10, &up_rate_limit_us))
+		return -EINVAL;
+
+	tunables->up_rate_limit_us = up_rate_limit_us;
+	sugov_sync_rate_delays(tunables);
+
+	return count;
+}
+
+static ssize_t down_rate_limit_us_show(struct kobject *kobj,
+				       struct kobj_attribute *attr, char *buf)
+{
+	struct sugov_tunables *tunables = container_of(kobj, struct sugov_tunables, ext_kobj);
+
+	return sprintf(buf, "%u\n", tunables->down_rate_limit_us);
+}
+
+static ssize_t down_rate_limit_us_store(struct kobject *kobj,
+					struct kobj_attribute *attr,
+					const char *buf, size_t count)
+{
+	struct sugov_tunables *tunables = container_of(kobj, struct sugov_tunables, ext_kobj);
+	unsigned int down_rate_limit_us;
+
+	if (kstrtouint(buf, 10, &down_rate_limit_us))
+		return -EINVAL;
+
+	tunables->down_rate_limit_us = down_rate_limit_us;
+	sugov_sync_rate_delays(tunables);
+
+	return count;
+}
+
+static struct kobj_attribute sugov_ext_up_rate_attr = __ATTR_RW(up_rate_limit_us);
+static struct kobj_attribute sugov_ext_down_rate_attr = __ATTR_RW(down_rate_limit_us);
+
+static struct attribute *sugov_ext_attrs[] = {
+	&sugov_ext_up_rate_attr.attr,
+	&sugov_ext_down_rate_attr.attr,
+	NULL
+};
+ATTRIBUTE_GROUPS(sugov_ext);
+
+static void sugov_ext_release(struct kobject *kobj)
+{
+	struct sugov_tunables *tunables = container_of(kobj, struct sugov_tunables, ext_kobj);
+
+	if (tunables->ext_registered)
+		kobject_put(&tunables->attr_set.kobj);
+}
+
+static const struct kobj_type sugov_ext_ktype = {
+	.default_groups = sugov_ext_groups,
+	.sysfs_ops = &kobj_sysfs_ops,
+	.release = sugov_ext_release,
+};
 
 static void sugov_tunables_free(struct kobject *kobj)
 {
@@ -780,6 +891,8 @@ static int sugov_init(struct cpufreq_policy *policy)
 	}
 
 	tunables->rate_limit_us = cpufreq_policy_transition_delay_us(policy);
+	tunables->up_rate_limit_us = tunables->rate_limit_us;
+	tunables->down_rate_limit_us = tunables->rate_limit_us;
 
 	policy->governor_data = sg_policy;
 	sg_policy->tunables = tunables;
@@ -789,6 +902,15 @@ static int sugov_init(struct cpufreq_policy *policy)
 				   schedutil_gov.name);
 	if (ret)
 		goto fail;
+
+	ret = kobject_init_and_add(&tunables->ext_kobj, &sugov_ext_ktype,
+				   get_governor_parent_kobj(policy), "sugov_ext");
+	if (ret) {
+		kobject_put(&tunables->ext_kobj);
+		goto fail;
+	}
+	kobject_get(&tunables->attr_set.kobj);
+	tunables->ext_registered = true;
 
 out:
 	/*
@@ -826,6 +948,8 @@ static void sugov_exit(struct cpufreq_policy *policy)
 
 	mutex_lock(&global_tunables_lock);
 
+	if (list_is_singular(&tunables->attr_set.policy_list) && tunables->ext_registered)
+		kobject_put(&tunables->ext_kobj);
 	count = gov_attr_set_put(&tunables->attr_set, &sg_policy->tunables_hook);
 	policy->governor_data = NULL;
 	if (!count)
@@ -847,6 +971,8 @@ static int sugov_start(struct cpufreq_policy *policy)
 	unsigned int cpu;
 
 	sg_policy->freq_update_delay_ns	= sg_policy->tunables->rate_limit_us * NSEC_PER_USEC;
+	sg_policy->up_rate_delay_ns	= sg_policy->tunables->up_rate_limit_us * NSEC_PER_USEC;
+	sg_policy->down_rate_delay_ns	= sg_policy->tunables->down_rate_limit_us * NSEC_PER_USEC;
 	sg_policy->last_freq_update_time	= 0;
 	sg_policy->next_freq			= 0;
 	sg_policy->work_in_progress		= false;

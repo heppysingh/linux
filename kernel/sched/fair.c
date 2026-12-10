@@ -8371,11 +8371,14 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 	unsigned long prev_delta = ULONG_MAX, best_delta = ULONG_MAX;
 	unsigned long p_util_min = uclamp_is_used() ? uclamp_eff_value(p, UCLAMP_MIN) : 0;
 	unsigned long p_util_max = uclamp_is_used() ? uclamp_eff_value(p, UCLAMP_MAX) : 1024;
+	bool latency_sensitive = uclamp_latency_sensitive(p);
+	bool prev_idle = available_idle_cpu(prev_cpu);
 	struct root_domain *rd = this_rq()->rd;
-	int cpu, best_energy_cpu, target = -1;
+	int cpu, best_energy_cpu = -1, target = -1;
 	int prev_fits = -1, best_fits = -1;
 	unsigned long best_actual_cap = 0;
 	unsigned long prev_actual_cap = 0;
+	bool best_is_idle = false;
 	struct sched_domain *sd;
 	struct perf_domain *pd;
 	struct energy_env eenv;
@@ -8398,7 +8401,7 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 	target = prev_cpu;
 
 	sync_entity_load_avg(&p->se);
-	if (!task_util_est(p) && p_util_min == 0)
+	if (!task_util_est(p) && p_util_min == 0 && !latency_sensitive)
 		goto unlock;
 
 	eenv_task_busy_time(&eenv, p, prev_cpu);
@@ -8411,6 +8414,7 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 		unsigned long cur_delta, base_energy;
 		int max_spare_cap_cpu = -1;
 		int fits, max_fits = -1;
+		bool max_is_idle = false;
 
 		cpumask_and(cpus, perf_domain_span(pd), cpu_online_mask);
 
@@ -8426,6 +8430,7 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 
 		for_each_cpu(cpu, cpus) {
 			struct rq *rq = cpu_rq(cpu);
+			bool cpu_idle;
 
 			eenv.pd_cap += cpu_actual_cap;
 
@@ -8437,6 +8442,7 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 
 			util = cpu_util(cpu, p, cpu, 0);
 			cpu_cap = capacity_of(cpu);
+			cpu_idle = available_idle_cpu(cpu);
 
 			/*
 			 * Skip CPUs that cannot satisfy the capacity request.
@@ -8471,15 +8477,20 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 				prev_spare_cap = cpu_cap;
 				prev_fits = fits;
 			} else if ((fits > max_fits) ||
-				   ((fits == max_fits) && ((long)cpu_cap > max_spare_cap))) {
+				   ((fits == max_fits) &&
+				    ((latency_sensitive && cpu_idle && !max_is_idle) ||
+				     ((!latency_sensitive || cpu_idle == max_is_idle) &&
+				      ((long)cpu_cap > max_spare_cap))))) {
 				/*
 				 * Find the CPU with the maximum spare capacity
 				 * among the remaining CPUs in the performance
-				 * domain.
+				 * domain (preferring idle CPUs for latency-sensitive
+				 * tasks).
 				 */
 				max_spare_cap = cpu_cap;
 				max_spare_cap_cpu = cpu;
 				max_fits = fits;
+				max_is_idle = cpu_idle;
 			}
 		}
 
@@ -8503,7 +8514,9 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 		}
 
 		/* Evaluate the energy impact of using max_spare_cap_cpu. */
-		if (max_spare_cap_cpu >= 0 && max_spare_cap > prev_spare_cap) {
+		if (max_spare_cap_cpu >= 0 &&
+		    (max_spare_cap > prev_spare_cap ||
+		     (latency_sensitive && max_is_idle && !prev_idle))) {
 			/* Current best energy cpu fits better */
 			if (max_fits < best_fits)
 				continue;
@@ -8525,23 +8538,28 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu)
 
 			/*
 			 * Both fit for the task but best energy cpu has lower
-			 * energy impact.
+			 * energy impact (unless switching from busy prev_cpu to idle).
 			 */
 			if ((max_fits > 0) && (best_fits > 0) &&
-			    (cur_delta >= best_delta))
+			    (cur_delta >= best_delta) &&
+			    !(latency_sensitive && max_is_idle && !best_is_idle))
 				continue;
 
 			best_delta = cur_delta;
 			best_energy_cpu = max_spare_cap_cpu;
 			best_fits = max_fits;
 			best_actual_cap = cpu_actual_cap;
+			best_is_idle = max_is_idle;
 		}
 	}
 	rcu_read_unlock();
 
-	if ((best_fits > prev_fits) ||
-	    ((best_fits > 0) && (best_delta < prev_delta)) ||
-	    ((best_fits < 0) && (best_actual_cap > prev_actual_cap)))
+	if (best_energy_cpu >= 0 &&
+	    ((best_fits > prev_fits) ||
+	     ((best_fits > 0) &&
+	      (best_delta < prev_delta ||
+	       (latency_sensitive && best_is_idle && !prev_idle))) ||
+	     ((best_fits < 0) && (best_actual_cap > prev_actual_cap))))
 		target = best_energy_cpu;
 
 	return target;

@@ -45,4 +45,4 @@ extern struct kbase_platform_funcs_conf platform_funcs;
  *
  * The delay time (in milliseconds) to be used for autosuspend
  */
-#define AUTO_SUSPEND_DELAY (100)
+#define AUTO_SUSPEND_DELAY (1000)
