@@ -1679,6 +1679,10 @@
 
 #define CFG_SUPPORT_LIMITED_PKT_PID  1
 
+#ifndef CFG_WLAN_LK_FWDL_SUPPORT
+#define CFG_WLAN_LK_FWDL_SUPPORT     0
+#endif
+
 /*******************************************************************************
  *                             D A T A   T Y P E S
  *******************************************************************************

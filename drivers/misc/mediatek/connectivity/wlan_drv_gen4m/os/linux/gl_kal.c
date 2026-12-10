@@ -8120,6 +8120,11 @@ const char *__weak kalGetFwFlavorByPlat(void)
 	return NULL;
 }
 
+uint32_t __weak kalGetFwVerOffset(void)
+{
+	return 0;
+}
+
 const char *kalGetFwFlavor(void)
 {
 	struct mt66xx_hif_driver_data *prDriverData =

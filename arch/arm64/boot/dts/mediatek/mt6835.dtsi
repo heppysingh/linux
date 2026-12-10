@@ -1772,6 +1772,59 @@
 			ctrl_intf = <0x1>;
 			slverr = <0x0>;
 		};
+
+		btif: btif@1100c000 {
+			compatible = "mediatek,btif";
+			reg = <0 0x1100c000 0 0x1000>,
+			      <0 0x11300b00 0 0x80>,
+			      <0 0x11300b80 0 0x80>,
+			      <0 0x11036010 0 0x4>,
+			      <0 0x11036a84 0 0x4>;
+			interrupts = <GIC_SPI 458 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 435 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 436 IRQ_TYPE_LEVEL_HIGH 0>;
+			clocks = <&pericfg_ao CLK_PERAOP_BTIF_BCLK>,
+				 <&pericfg_ao CLK_PERAOP_APDMA>;
+			clock-names = "btifc", "apdmac";
+		};
+
+		consys: consys@18002000 {
+			compatible = "mediatek,mt6835-consys";
+			#thermal-sensor-cells = <0>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			reg = <0 0x18002000 0 0x1000>,
+			      <0 0x1c007000 0 0x0100>,
+			      <0 0x10001000 0 0x1000>,
+			      <0 0x1c001000 0 0x1000>,
+			      <0 0x18007000 0 0x1000>,
+			      <0 0x180b1000 0 0x1000>,
+			      <0 0x180a3000 0 0x1000>,
+			      <0 0x180a5000 0 0x800>,
+			      <0 0x180c1000 0 0x1000>,
+			      <0 0x18004000 0 0x1000>,
+			      <0 0x1024c000 0 0x40>;
+			interrupts = <GIC_SPI 129 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 128 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 132 IRQ_TYPE_LEVEL_HIGH 0>;
+			power-domains = <&scpsys MT6835_POWER_DOMAIN_CONN>;
+			emi-addr = <0>;
+			emi-size = <0x800000>;
+			emi-alignment = <0x1000000>;
+			emi-max-addr = <0x80000000>;
+			clocks = <&infracfg_ao CLK_IFRAO_CCIF4_AP>;
+			clock-names = "ccif";
+		};
+
+		wifi: wifi@18000000 {
+			compatible = "mediatek,wifi";
+			reg = <0 0x18000000 0 0x100000>;
+			interrupts = <GIC_SPI 131 IRQ_TYPE_LEVEL_HIGH 0>;
+			emi-addr = <0>;
+			emi-size = <0x600000>;
+			emi-alignment = <0x1000000>;
+			emi-max-addr = <0xc0000000>;
+		};
 	};
 
 	thermal_zones: thermal-zones {
@@ -1889,6 +1942,12 @@
 			polling-delay = <1000>;
 			polling-delay-passive = <250>;
 			thermal-sensors = <&lvts_ap MT6835_AP_TS5_3>;
+		};
+
+		consys {
+			polling-delay = <0>;
+			polling-delay-passive = <0>;
+			thermal-sensors = <&consys>;
 		};
 	};
 };

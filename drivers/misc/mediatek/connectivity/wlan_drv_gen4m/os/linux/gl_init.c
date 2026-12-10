@@ -1952,7 +1952,7 @@ static int wlanSetMacAddress(struct net_device *ndev, void *addr)
 	prAisBssInfo = aisGetAisBssInfo(prAdapter, wlanGetBssIdx(ndev));
 
 	COPY_MAC_ADDR(prAisBssInfo->aucOwnMacAddr, sa->sa_data);
-	COPY_MAC_ADDR((void *)ndev->dev_addr, sa->sa_data);
+	eth_hw_addr_set(ndev, sa->sa_data);
 	DBGLOG(INIT, INFO,
 	       "[wlan%d] Set connect random macaddr to " MACSTR ".\n",
 	       prAisBssInfo->ucBssIndex, MAC2STR(prAisBssInfo->aucOwnMacAddr));
@@ -5045,6 +5045,10 @@ static int32_t wlanOffAtReset(void)
 	wlanWakeStaticsUninit();
 #endif
 
+	if (prAdapter->chip_info->fw_dl_ops &&
+	    prAdapter->chip_info->fw_dl_ops->mcu_deinit)
+		prAdapter->chip_info->fw_dl_ops->mcu_deinit(prAdapter);
+
 	fgSimplifyResetFlow = TRUE;
 
 	return WLAN_STATUS_SUCCESS;
@@ -5102,6 +5106,10 @@ static int32_t wlanOnAtReset(void)
 		DBGLOG(INIT, INFO, "prAdapter is NULL\n");
 		return WLAN_STATUS_FAILURE;
 	}
+
+	if (prAdapter->chip_info->fw_dl_ops &&
+	    prAdapter->chip_info->fw_dl_ops->mcu_init)
+		prAdapter->chip_info->fw_dl_ops->mcu_init(prAdapter);
 
 	prGlueInfo->ulFlag = 0;
 	fgSimplifyResetFlow = FALSE;
@@ -5242,6 +5250,7 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 	enum ENUM_PROBE_FAIL_REASON {
 		BUS_INIT_FAIL,
 		NET_CREATE_FAIL,
+		MCU_INIT_FAIL,
 		BUS_SET_IRQ_FAIL,
 		ADAPTER_START_FAIL,
 		NET_REGISTER_FAIL,
@@ -5258,7 +5267,7 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 	u_int8_t bRet = FALSE;
 	u_int8_t i = 0;
 	struct REG_INFO *prRegInfo;
-	struct mt66xx_chip_info *prChipInfo;
+	struct mt66xx_chip_info *prChipInfo = NULL;
 	struct WIFI_VAR *prWifiVar;
 	uint32_t u4Idx = 0;
 #if (CFG_SUPPORT_POWER_THROTTLING == 1)
@@ -5330,6 +5339,17 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 		/* 4 <2.5> Set the ioaddr to HIF Info */
 		WIPHY_PRIV(prWdev->wiphy, prGlueInfo);
 		gPrDev = prGlueInfo->prDevHandler;
+		prAdapter = prGlueInfo->prAdapter;
+		prChipInfo = prAdapter->chip_info;
+
+		if (prChipInfo->fw_dl_ops && prChipInfo->fw_dl_ops->mcu_init) {
+			i4Status = prChipInfo->fw_dl_ops->mcu_init(prAdapter);
+			if (i4Status != WLAN_STATUS_SUCCESS) {
+				DBGLOG(INIT, ERROR, "WF MCU init failed.\n");
+				eFailReason = MCU_INIT_FAIL;
+				break;
+			}
+		}
 
 		/* 4 <4> Setup IRQ */
 		prWlandevInfo = &arWlanDevInfo[i4DevIdx];
@@ -5526,6 +5546,11 @@ static int32_t wlanProbe(void *pvData, void *pvDriverData)
 					     prWdev->netdev)));
 		/* fallthrough */
 		case BUS_SET_IRQ_FAIL:
+			if (prChipInfo && prChipInfo->fw_dl_ops &&
+			    prChipInfo->fw_dl_ops->mcu_deinit)
+				prChipInfo->fw_dl_ops->mcu_deinit(prAdapter);
+		/* fallthrough */
+		case MCU_INIT_FAIL:
 			wlanWakeLockUninit(prGlueInfo);
 			wlanNetDestroy(prWdev);
 			/* prGlueInfo->prAdapter is released in
@@ -5799,6 +5824,10 @@ static void wlanRemove(void)
 	/* 4 <6> Unregister the card */
 	wlanNetUnregister(prDev->ieee80211_ptr);
 
+	if (prAdapter->chip_info->fw_dl_ops &&
+	    prAdapter->chip_info->fw_dl_ops->mcu_deinit)
+		prAdapter->chip_info->fw_dl_ops->mcu_deinit(prAdapter);
+
 	flush_delayed_work(&workq);
 
 	/* 4 <7> Destroy the device */
@@ -5913,6 +5942,7 @@ static int initWlan(void)
 	if (gprWdev[0])
 		glP2pCreateWirelessDevice(prGlueInfo);
 
+#if (CFG_SUPPORT_CONNINFRA == 1)
 	/* Android normally injects this blob through /dev/wmtWifi.  Load it
 	 * before registering the AXI driver, because that registration also
 	 * registers the conninfra WiFi callbacks and can immediately trigger
@@ -5921,6 +5951,7 @@ static int initWlan(void)
 	ret = wlanLoadNvramFirmware(prGlueInfo->prDev);
 	if (ret)
 		return ret;
+#endif
 
 	gPrDev = NULL;
 

@@ -114,6 +114,10 @@ CONFIG_MTK_WIFI_SUPPORT_DBDC=n
 ccflags-y:=$(filter-out -USOC2_1X1,$(ccflags-y))
 ccflags-y += -DSOC2_1X1
 ccflags-y += -DCONFIG_MTK_WIFI_VHT80
+ifneq ($(filter 6835, $(WLAN_CHIP_ID)),)
+ccflags-y += -DCFG_WLAN_LK_FWDL_SUPPORT=1
+ccflags-y += -DCFG_WLAN_ATF_SUPPORT=0
+endif
 endif
 
 ifneq ($(filter SOC2_2X2,$(MTK_COMBO_CHIP)),)
@@ -353,7 +357,13 @@ else
     ccflags-y += -DCFG_ANDORID_CONNINFRA_COREDUMP_SUPPORT=0
     ccflags-y += -DCFG_SUPPORT_PRE_ON_PHY_ACTION=0
     ifeq ($(WMT_SUPPORT), y)
-        ccflags-y += -I$(src)/../compat/include
+        ccflags-y += -I$(src)/../common/common_main/include
+        ccflags-y += -I$(src)/../common/common_main/linux/include
+        ccflags-y += -I$(src)/../wlan_adaptor
+        ifneq ($(CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH),)
+            ccflags-y += -DCONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH
+            ccflags-y += -I$(src)/../common/debug_utility
+        endif
         ccflags-y += -I$(src)/../compat/include
         ifeq ($(CONFIG_MTK_CONN_LTE_IDC_SUPPORT),y)
             ccflags-y += -DWMT_IDC_SUPPORT=1

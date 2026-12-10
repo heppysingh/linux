@@ -159,7 +159,11 @@ struct FWDL_OPS_T {
 	unsigned int (*getFwDlInfo)(struct ADAPTER *prAdapter,
 		char *pcBuf, int i4TotalLen);
 	uint32_t (*phyAction)(IN struct ADAPTER *prAdapter);
+	uint32_t (*mcu_init)(IN struct ADAPTER *prAdapter);
+	void (*mcu_deinit)(IN struct ADAPTER *prAdapter);
 };
+
+#define FW_VERSION_MAX_LEN 128
 
 #if (CFG_UMAC_GENERATION >= 0x20)
 #define LEN_4_BYTE_CRC	(4)
@@ -400,6 +404,13 @@ uint32_t wlanDownloadCR4FW(IN struct ADAPTER *prAdapter,
 	void *prFwBuffer);
 
 uint32_t wlanDownloadFW(IN struct ADAPTER *prAdapter);
+
+#if CFG_WLAN_LK_FWDL_SUPPORT
+uint32_t wlanFwImageSendStart(IN struct ADAPTER *prAdapter,
+	IN uint32_t u4StartAddress);
+uint32_t wlanFwImageDownload(IN struct ADAPTER *prAdapter,
+	IN enum ENUM_IMG_DL_IDX_T eDlIdx);
+#endif
 
 uint32_t wlanDownloadPatch(IN struct ADAPTER *prAdapter);
 

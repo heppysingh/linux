@@ -326,6 +326,9 @@ static const struct mfd_cell mt6377_devs[] = {
 		.name = "mt6377-efuse",
 		.of_compatible = "mediatek,mt6377-efuse",
 	}, {
+		.name = "mt6377-consys",
+		.of_compatible = "mediatek,mt6377-consys",
+	}, {
 		.name = "mt6377-regulator",
 		.num_resources = ARRAY_SIZE(mt6377_regulators_resources),
 		.resources = mt6377_regulators_resources,

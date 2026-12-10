@@ -17,22 +17,28 @@ KBUILD_MODPOST_FAIL_ON_WARNINGS := y
 # do_connectivity_driver_init() after conninfra/consys is ready.
 ccflags-y += -DMTK_WCN_BUILT_IN_DRIVER
 
+ifeq ($(CONNAC_VER), 2_0)
 ccflags-y += \
     -I$(src)/../compat/include \
-    -I$(src)/../connadp/common
-
-ifeq ($(CONNAC_VER), 2_0)
-ccflags-y += -I$(src)/../conninfra/include
-ccflags-y += -I$(src)/../conninfra/base/include
-ccflags-y += -I$(src)/../conninfra/debug_utility
-ccflags-y += -I$(src)/../conninfra/debug_utility/include
-ccflags-y += -I$(src)/../conninfra/debug_utility/connsyslog
-ccflags-y += -I$(src)/../conninfra/debug_utility/coredump
+    -I$(src)/../connadp/common \
+    -I$(src)/../conninfra/include \
+    -I$(src)/../conninfra/base/include \
+    -I$(src)/../conninfra/debug_utility \
+    -I$(src)/../conninfra/debug_utility/include \
+    -I$(src)/../conninfra/debug_utility/connsyslog \
+    -I$(src)/../conninfra/debug_utility/coredump
+else
+ccflags-y += \
+    -I$(src)/../common/common_main/include \
+    -I$(src)/../common/common_main/linux/include \
+    -I$(src)/../common/debug_utility \
+    -I$(src)/../connadp/common \
+    -I$(src)/../compat/include
+ccflags-y += -DCFG_SUPPORT_CONNAC1X=1
 endif
 
 ifneq ($(CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH),)
 ccflags-y += -DCONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH
-ccflags-y += -I$(src)/../compat/include
 ccflags-y += -I$(src)/include
 endif
 

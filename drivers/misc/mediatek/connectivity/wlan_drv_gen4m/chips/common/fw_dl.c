@@ -1800,6 +1800,127 @@ exit:
 }
 #endif
 
+#if CFG_WLAN_LK_FWDL_SUPPORT
+uint32_t wlanFwImageSendStart(IN struct ADAPTER *prAdapter,
+			      IN uint32_t u4StartAddress)
+{
+	struct CMD_INFO *prCmdInfo;
+	struct INIT_CMD_WIFI_START *prInitCmdWifiStart;
+	uint8_t ucTC, ucCmdSeqNum;
+	uint32_t u4Status = WLAN_STATUS_SUCCESS;
+	struct mt66xx_chip_info *prChipInfo;
+
+	ASSERT(prAdapter);
+	prChipInfo = prAdapter->chip_info;
+
+	prCmdInfo = cmdBufAllocateCmdInfo(prAdapter,
+		sizeof(struct INIT_HIF_TX_HEADER) +
+		sizeof(struct INIT_HIF_TX_HEADER_PENDING_FOR_HW_32BYTES) +
+		sizeof(struct INIT_CMD_WIFI_START));
+
+	if (!prCmdInfo) {
+		DBGLOG(INIT, ERROR, "Allocate CMD_INFO_T ==> FAILED.\n");
+		return WLAN_STATUS_FAILURE;
+	}
+
+	kalMemZero(prCmdInfo->pucInfoBuffer,
+		sizeof(struct INIT_HIF_TX_HEADER) +
+		sizeof(struct INIT_HIF_TX_HEADER_PENDING_FOR_HW_32BYTES) +
+		sizeof(struct INIT_CMD_WIFI_START));
+	prCmdInfo->u2InfoBufLen = sizeof(struct INIT_HIF_TX_HEADER) +
+		sizeof(struct INIT_HIF_TX_HEADER_PENDING_FOR_HW_32BYTES) +
+		sizeof(struct INIT_CMD_WIFI_START);
+
+#if (CFG_USE_TC4_RESOURCE_FOR_INIT_CMD == 1)
+	ucTC = TC4_INDEX;
+#else
+	ucTC = TC0_INDEX;
+#endif
+
+	NIC_FILL_CMD_TX_HDR(prAdapter,
+		prCmdInfo->pucInfoBuffer,
+		prCmdInfo->u2InfoBufLen,
+		INIT_CMD_ID_FW_IMAGE_START,
+		INIT_CMD_PACKET_TYPE_ID,
+		&ucCmdSeqNum,
+		FALSE,
+		(void **)&prInitCmdWifiStart,
+		TRUE, 0, S2D_INDEX_CMD_H2N);
+
+	prInitCmdWifiStart->u4Override = 0;
+#if (CFG_EFUSE_BUFFER_MODE_DELAY_CAL == 1)
+	if (prAdapter->fgIsSupportDelayCal == TRUE)
+		prInitCmdWifiStart->u4Override |= START_DELAY_CALIBRATION;
+#endif
+	prInitCmdWifiStart->u4Address = u4StartAddress;
+
+	while (1) {
+		if (nicTxAcquireResource(prAdapter, ucTC,
+					 nicTxGetPageCount(prAdapter,
+						prCmdInfo->u2InfoBufLen, TRUE),
+					 TRUE) == WLAN_STATUS_RESOURCES) {
+			if (nicTxPollingResource(prAdapter,
+						 ucTC) != WLAN_STATUS_SUCCESS) {
+				u4Status = WLAN_STATUS_FAILURE;
+				DBGLOG(INIT, ERROR,
+				       "Fail to get TX resource return within timeout\n");
+				goto exit;
+			}
+			continue;
+		}
+		if (nicTxInitCmd(prAdapter, prCmdInfo,
+				 prChipInfo->u2TxInitCmdPort)
+					!= WLAN_STATUS_SUCCESS) {
+			u4Status = WLAN_STATUS_FAILURE;
+			DBGLOG(INIT, ERROR,
+			       "Fail to transmit FW_IMAGE_START command\n");
+			goto exit;
+		}
+		break;
+	}
+
+	if (prAdapter->chip_info->checkbushang)
+		prAdapter->chip_info->checkbushang((void *) prAdapter, FALSE);
+
+	DBGLOG(INIT, INFO, "FW_IMAGE_START CMD send, waiting for RSP\n");
+	u4Status = wlanConfigWifiFuncStatus(prAdapter, ucCmdSeqNum);
+	if (u4Status != WLAN_STATUS_SUCCESS) {
+		DBGLOG(INIT, INFO, "FW_START EVT failed\n");
+		glSetRstReason(RST_FW_DL_FAIL);
+		GL_RESET_TRIGGER(prAdapter, RST_FLAG_CHIP_RESET);
+	} else {
+		DBGLOG(INIT, INFO, "FW_START EVT success!!\n");
+	}
+
+exit:
+	cmdBufFreeCmdInfo(prAdapter, prCmdInfo);
+	return u4Status;
+}
+
+uint32_t wlanFwImageDownload(IN struct ADAPTER *prAdapter,
+			     IN enum ENUM_IMG_DL_IDX_T eDlIdx)
+{
+	uint32_t u4ManifestSize = 0;
+
+	if (prAdapter->chip_info->checkbushang) {
+		if (prAdapter->chip_info->checkbushang((void *) prAdapter,
+				TRUE) != 0) {
+			DBGLOG(INIT, WARN, "Check bus hang failed.\n");
+			return WLAN_STATUS_FAILURE;
+		}
+	}
+
+	wlanReadRamCodeReleaseManifest(
+		(uint8_t *)&prAdapter->rVerInfo.aucReleaseManifest,
+		&u4ManifestSize,
+		sizeof(prAdapter->rVerInfo.aucReleaseManifest));
+	DBGLOG(INIT, INFO, "aucReleaseManifest fw_ver=%s\n",
+		prAdapter->rVerInfo.aucReleaseManifest);
+
+	return wlanFwImageSendStart(prAdapter, 0);
+}
+#endif
+
 #if CFG_SUPPORT_COMPRESSION_FW_OPTION
 uint32_t
 wlanCompressedFWConfigWifiFunc(IN struct ADAPTER *prAdapter,
@@ -2613,6 +2734,27 @@ void fwDlGetReleaseManifest(struct WIFI_VER_INFO *prVerInfo,
 void wlanReadRamCodeReleaseManifest(uint8_t *pucManifestBuffer,
 		uint32_t *pu4ManifestSize, uint32_t u4BufferMaxSize)
 {
+#if CFG_WLAN_LK_FWDL_SUPPORT
+	uint32_t u4FwVerOffset = 0;
+	uint32_t u4CopySize = 0;
+	void __iomem *pucEmiVirt = NULL;
+
+	*pu4ManifestSize = 0;
+	kalMemZero(pucManifestBuffer, u4BufferMaxSize);
+
+	u4FwVerOffset = kalGetFwVerOffset();
+	if (u4FwVerOffset && gConEmiPhyBaseFinal) {
+		u4CopySize = min_t(uint32_t, u4BufferMaxSize, FW_VERSION_MAX_LEN);
+		pucEmiVirt = ioremap(gConEmiPhyBaseFinal + u4FwVerOffset, u4CopySize);
+		if (pucEmiVirt) {
+			memcpy_fromio(pucManifestBuffer, pucEmiVirt, u4CopySize);
+			iounmap(pucEmiVirt);
+			*pu4ManifestSize = kalStrnLen(pucManifestBuffer, u4BufferMaxSize);
+			DBGLOG(INIT, INFO, "ver[%u]:%s\n", *pu4ManifestSize,
+				pucManifestBuffer);
+		}
+	}
+#else
 #define FW_FILE_NAME_TOTAL 8
 #define FW_FILE_NAME_MAX_LEN 64
 	const struct firmware *fw_entry = NULL;
@@ -2684,6 +2826,7 @@ exit:
 		kalMemFree(prVerInfo, VIR_MEM_TYPE,
 			sizeof(struct WIFI_VER_INFO));
 	release_firmware(fw_entry);
+#endif
 }
 
 #endif  /* CFG_ENABLE_FW_DOWNLOAD */
