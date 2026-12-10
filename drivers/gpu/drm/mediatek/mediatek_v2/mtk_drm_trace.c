@@ -20,7 +20,7 @@
 
 static noinline int tracing_mark_write(const char *buf)
 {
-#ifdef CONFIG_TRACING
+#if IS_ENABLED(CONFIG_TRACING) && IS_ENABLED(CONFIG_MTK_MET)
 	trace_puts(buf);
 #endif
 

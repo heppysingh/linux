@@ -6040,6 +6040,49 @@ static int kbase_platform_device_probe(struct platform_device *pdev)
 
 #undef KBASEP_DEFAULT_REGISTER_HISTORY_SIZE
 
+#ifdef KBASE_PM_RUNTIME
+/**
+ * kbase_device_prepare - Prepare device for system sleep.
+ *
+ * @dev: The device being prepared for system suspend.
+ *
+ * Keep GPU power domains and clocks active across device suspend so
+ * kbase_pm_suspend() and genpd never operate on powered-off hardware or
+ * race with an in-flight runtime suspend transition.
+ *
+ * Return: 0 on success or a negative error code.
+ */
+static int kbase_device_prepare(struct device *dev)
+{
+	struct kbase_device *kbdev = to_kbase_device(dev);
+	int ret;
+
+	if (!kbdev)
+		return -ENODEV;
+
+	ret = pm_runtime_resume_and_get(dev);
+	return ret < 0 ? ret : 0;
+}
+
+/**
+ * kbase_device_complete - Complete system sleep transition.
+ *
+ * @dev: The device completing system resume/abort.
+ *
+ * Release the runtime PM reference acquired in kbase_device_prepare().
+ */
+static void kbase_device_complete(struct device *dev)
+{
+	struct kbase_device *kbdev = to_kbase_device(dev);
+
+	if (!kbdev)
+		return;
+
+	pm_runtime_mark_last_busy(dev);
+	pm_runtime_put_autosuspend(dev);
+}
+#endif /* KBASE_PM_RUNTIME */
+
 /**
  * kbase_device_suspend - Suspend callback from the OS.
  *
@@ -6241,6 +6284,10 @@ static int kbase_device_runtime_idle(struct device *dev)
 /* The power management operations for the platform driver.
  */
 static const struct dev_pm_ops kbase_pm_ops = {
+#ifdef KBASE_PM_RUNTIME
+	.prepare = kbase_device_prepare,
+	.complete = kbase_device_complete,
+#endif /* KBASE_PM_RUNTIME */
 	.suspend = kbase_device_suspend,
 	.resume = kbase_device_resume,
 #ifdef KBASE_PM_RUNTIME

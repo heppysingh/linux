@@ -1732,7 +1732,7 @@ void mml_update_array(struct mml_task_reuse *reuse,
 
 noinline int tracing_mark_write(char *fmt, ...)
 {
-#ifdef CONFIG_TRACING
+#if IS_ENABLED(CONFIG_TRACING) && IS_ENABLED(CONFIG_MTK_MET)
 	char buf[MML_TRACE_MSG_LEN];
 	va_list args;
 	int len;

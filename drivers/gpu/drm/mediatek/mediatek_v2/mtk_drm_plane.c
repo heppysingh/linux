@@ -34,6 +34,20 @@ static const u32 formats[] = {
 	DRM_FORMAT_RGB332, // for skip_update
 };
 
+static const u64 modifiers[] = {
+	DRM_FORMAT_MOD_LINEAR,
+	DRM_FORMAT_MOD_MTK(MTK_FMT_NONE),
+	DRM_FORMAT_MOD_MTK(MTK_FMT_PREMULTIPLIED),
+	DRM_FORMAT_MOD_MTK(MTK_FMT_SECURE),
+	DRM_FORMAT_MOD_MTK(MTK_FMT_PREMULTIPLIED | MTK_FMT_SECURE),
+	/* 5.15 MTK vendor gralloc uses 0x0a as DRM_FORMAT_MOD_VENDOR_MTK */
+	(((u64)0x0a) << 56) | MTK_FMT_NONE,
+	(((u64)0x0a) << 56) | MTK_FMT_PREMULTIPLIED,
+	(((u64)0x0a) << 56) | MTK_FMT_SECURE,
+	(((u64)0x0a) << 56) | MTK_FMT_PREMULTIPLIED | MTK_FMT_SECURE,
+	DRM_FORMAT_MOD_INVALID,
+};
+
 unsigned int to_crtc_plane_index(unsigned int plane_index)
 {
 	if ((plane_index >= 0) && (plane_index < OVL_LAYER_NR))
@@ -266,6 +280,22 @@ static int mtk_plane_atomic_get_property(struct drm_plane *plane,
 	return -EINVAL;
 }
 
+static bool mtk_plane_format_mod_supported(struct drm_plane *plane,
+					   u32 format, u64 modifier)
+{
+	u8 vendor = modifier >> 56;
+
+	if (modifier == DRM_FORMAT_MOD_LINEAR)
+		return true;
+
+	/* Accept 5.15 MTK (0x0a), 6.18 MTK (0x0b), ARM AFBC (0x08), and raw MTK_FMT flags */
+	if (vendor == 0x0a || vendor == DRM_FORMAT_MOD_VENDOR_MTK ||
+	    vendor == DRM_FORMAT_MOD_VENDOR_ARM || vendor == 0)
+		return true;
+
+	return false;
+}
+
 static const struct drm_plane_funcs mtk_plane_funcs = {
 	.update_plane = drm_atomic_helper_update_plane,
 	.disable_plane = drm_atomic_helper_disable_plane,
@@ -275,6 +305,7 @@ static const struct drm_plane_funcs mtk_plane_funcs = {
 	.atomic_destroy_state = mtk_drm_plane_destroy_state,
 	.atomic_set_property = mtk_plane_atomic_set_property,
 	.atomic_get_property = mtk_plane_atomic_get_property,
+	.format_mod_supported = mtk_plane_format_mod_supported,
 };
 
 static int mtk_plane_atomic_check(struct drm_plane *plane,
@@ -591,7 +622,7 @@ int mtk_plane_init(struct drm_device *dev, struct mtk_drm_plane *plane,
 
 	err = drm_universal_plane_init(dev, &plane->base, possible_crtcs,
 				       &mtk_plane_funcs, formats,
-				       ARRAY_SIZE(formats), NULL,
+				       ARRAY_SIZE(formats), modifiers,
 				       type, NULL);
 	if (err) {
 		DRM_ERROR("%s:%d failed to initialize plane\n", __func__,

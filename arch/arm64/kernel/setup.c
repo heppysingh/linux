@@ -1095,15 +1095,15 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 
 #ifdef CONFIG_PINCTRL_MT6835
 	/*
-	 * LK allocates mblock-R[17] "framebuffer" (0xff1ef000..0xfffff000) with
-	 * map=1 (System RAM), so ioremap_wc() in simplefb would fail unless we
-	 * exclude it from the linear map before paging_init().
-	 * Also reserve and mark ramoops (0x48090000..0x48170000) nomap before
+	 * Keep LK's mblock-R[17] "framebuffer" (0xff1ef000..0xfffff000) in the
+	 * linear map: mtk_drm frees those reserved pages via free_fb_buf() ->
+	 * free_reserved_page() after the first compositor frame, and marking
+	 * them nomap caused clear_page() faults once reallocated by Mali/MM.
+	 * Only reserve and mark ramoops (0x48090000..0x48170000) nomap before
 	 * paging_init() because air_prepare_dtb() switches DTs afterwards; this
 	 * avoids cache aliasing and preserves pstore across warm reboots.
 	 */
 	if (acpi_disabled) {
-		memblock_mark_nomap(0xff1ef000, 0xe10000);
 		memblock_reserve(0x48090000, 0xe0000);
 		memblock_mark_nomap(0x48090000, 0xe0000);
 	}

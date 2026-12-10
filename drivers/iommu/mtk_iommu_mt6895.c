@@ -1879,7 +1879,7 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
 {
 struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 
-pr_info("XAGA-DOWN-IOMMU map iova=0x%lx pa=0x%llx size=0x%zx count=0x%zx dom=%p iommu_id=%d\n",
+pr_debug("XAGA-DOWN-IOMMU map iova=0x%lx pa=0x%llx size=0x%zx count=0x%zx dom=%p iommu_id=%d\n",
 iova, (unsigned long long)paddr, pgsize, pgcount, domain,
 dom->data ? dom->data->plat_data->iommu_id : -1);
 
@@ -2919,31 +2919,19 @@ skip_smi:
 		data->hw_list = data->plat_data->hw_list;
 	}
 
-	ret = iommu_device_sysfs_add(&data->iommu, dev, NULL,
-				     "mtk-iommu.%pa", &ioaddr);
-	if (ret)
-		goto out_list_del;
-
-	ret = iommu_device_register(&data->iommu, &mtk_iommu_ops, dev);
-	if (ret)
-		goto out_list_del;
-
-	if (data->plat_data->iommu_type == MM_IOMMU &&
-	    !MTK_IOMMU_HAS_FLAG(data->plat_data, IOMMU_EN_PRE)) {
-		ret = component_master_add_with_match(dev, &mtk_iommu_com_ops,
-						      match);
-		if (ret)
-			goto out_list_del;
-	}
-
-	/* register the notifier for power domain just for mm_iommu */
+	/*
+	 * Register the MM_IOMMU genpd notifier and initial power state before
+	 * iommu_device_register(), because device registration immediately
+	 * attaches clients (e.g. GCE) and can trigger an initial
+	 * runtime_suspend while registers still need valid backup state.
+	 */
 	if (data->plat_data->iommu_type == MM_IOMMU) {
 		int r, iommu_id = data->plat_data->iommu_id;
 
 		mtk_pd_notifiers[iommu_id].notifier_call = mtk_iommu_pd_callback;
 		mtk_pd_notifiers[iommu_id].priority = iommu_id;
 
-		/* defaut power on,if larbs has the node "init-power-on" */
+		/* default power on if larbs have the node "init-power-on" */
 		if (disp_power_on) {
 			if (MTK_IOMMU_HAS_FLAG(data->plat_data, SAME_SUBSYS)) {
 				pd_sta[DISP_IOMMU] = POWER_ON_STA;
@@ -2961,6 +2949,23 @@ skip_smi:
 			__func__, dev_name(dev), disp_power_on, iommu_id);
 		if (r)
 			pr_info("%s notifier err, dev:%s\n", __func__, dev_name(dev));
+	}
+
+	ret = iommu_device_sysfs_add(&data->iommu, dev, NULL,
+				     "mtk-iommu.%pa", &ioaddr);
+	if (ret)
+		goto out_list_del;
+
+	ret = iommu_device_register(&data->iommu, &mtk_iommu_ops, dev);
+	if (ret)
+		goto out_list_del;
+
+	if (data->plat_data->iommu_type == MM_IOMMU &&
+	    !MTK_IOMMU_HAS_FLAG(data->plat_data, IOMMU_EN_PRE)) {
+		ret = component_master_add_with_match(dev, &mtk_iommu_com_ops,
+						      match);
+		if (ret)
+			goto out_list_del;
 	}
 
 	mtk_iommu_isr_pause_timer_init(data);
@@ -3016,13 +3021,6 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
 	}
 
 	spin_lock_irqsave(&data->tlb_lock, flags);
-	if (!mtk_iommu_power_get(data)) {
-		pr_notice("%s, iommu:(%d,%d) power off dev:%s\n",
-			  __func__, data->plat_data->iommu_type, data->plat_data->iommu_id,
-			  dev_name(data->dev));
-		spin_unlock_irqrestore(&data->tlb_lock, flags);
-		return 0;
-	}
 
 	reg->wr_len_ctrl = readl_relaxed(base + REG_MMU_WR_LEN_CTRL);
 	reg->misc_ctrl = readl_relaxed(base + REG_MMU_MISC_CTRL);
@@ -3043,7 +3041,6 @@ static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)
 		mtk_iommu_mau_reg_backup(data);
 #endif
 
-	mtk_iommu_power_put(data);
 	spin_unlock_irqrestore(&data->tlb_lock, flags);
 
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
@@ -3080,13 +3077,6 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
 		return 0;
 
 	spin_lock_irqsave(&data->tlb_lock, flags);
-	if (!mtk_iommu_power_get(data)) {
-		pr_notice("%s, iommu:(%d,%d) power off dev:%s\n",
-			  __func__, data->plat_data->iommu_type, data->plat_data->iommu_id,
-			  dev_name(data->dev));
-		spin_unlock_irqrestore(&data->tlb_lock, flags);
-		return 0;
-	}
 
 	writel_relaxed(reg->tbw_id, base + REG_MMU_TBW_ID);
 	writel_relaxed(reg->wr_len_ctrl, base + REG_MMU_WR_LEN_CTRL);
@@ -3108,8 +3098,10 @@ static int __maybe_unused mtk_iommu_runtime_resume(struct device *dev)
 		mtk_iommu_mau_reg_restore(data);
 #endif
 
-	mtk_iommu_power_put(data);
 	spin_unlock_irqrestore(&data->tlb_lock, flags);
+
+	/* Ensure no stale TLB entries remain after power-domain restore. */
+	mtk_iommu_tlb_flush_all(data);
 
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
 	mtk_iommu_pm_trace(dev, true);

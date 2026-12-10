@@ -47,7 +47,7 @@
 	};
 
 	chosen {
-		bootargs = "8250.nr_uarts=2 clk_ignore_unused console=tty0 printk.devkmsg=on log_buf_len=2M";
+		bootargs = "8250.nr_uarts=2 clk_ignore_unused console=tty0 log_buf_len=2M";
 	};
 
 	simtray: simtray {
@@ -99,19 +99,6 @@
 			max-reason = <5>;
 			no-map;
 		};
-	};
-
-	/*
-	 * simple-framebuffer left behind by LK (fb_base=0xff1ef000, 720x1600,
-	 * bpp=4, 32px MTK_FB_ALIGNMENT stride=736*4). Placed at root level.
-	 */
-	simplefb@ff1ef000 {
-		compatible = "simple-framebuffer";
-		reg = <0x0 0xff1ef000 0x0 0x4b0000>;
-		width = <720>;
-		height = <1600>;
-		stride = <(736 * 4)>;
-		format = "a8r8g8b8";
 	};
 };
 
