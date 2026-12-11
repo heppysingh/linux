@@ -1,0 +1,230 @@
+name: Build Linux 6.18 Kernel (MT6835 air)
+
+on:
+  push:
+    branches:
+      - 6.18-mt6835-xiaomi-air
+      - main
+      - master
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - 6.18-mt6835-xiaomi-air
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      toolchain:
+        description: Compiler toolchain
+        required: true
+        default: gcc
+        type: choice
+        options:
+          - gcc
+          - llvm
+      fragment:
+        description: Config fragment in arch/arm64/configs/ (or "none" for plain defconfig)
+        required: true
+        default: air.config
+        type: string
+      create_release:
+        description: Publish a GitHub Release with the built artifacts
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build arm64 (${{ inputs.toolchain || 'gcc' }} / ${{ inputs.fragment || 'air.config' }})
+    runs-on: ubuntu-24.04
+
+    env:
+      ARCH: arm64
+      OUT_DIR: out
+      TOOLCHAIN: ${{ inputs.toolchain || 'gcc' }}
+      FRAGMENT: ${{ inputs.fragment || 'air.config' }}
+
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Ubuntu 24.04 build dependencies
+        run: |
+          sudo apt-get update
+          PKGS=(
+            build-essential
+            bc
+            bison
+            flex
+            libssl-dev
+            libelf-dev
+            zlib1g-dev
+            dwarves
+            device-tree-compiler
+            python3
+            cpio
+            gzip
+            lz4
+            zstd
+            xz-utils
+            kmod
+            rsync
+            pkg-config
+            tar
+            ccache
+          )
+          if [ "$TOOLCHAIN" = "llvm" ]; then
+            PKGS+=(clang lld llvm)
+          else
+            PKGS+=(gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu)
+          fi
+          sudo apt-get install -y --no-install-recommends "${PKGS[@]}"
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-ubuntu24-${{ env.TOOLCHAIN }}-${{ env.FRAGMENT }}-${{ github.sha }}
+          restore-keys: |
+            ccache-ubuntu24-${{ env.TOOLCHAIN }}-${{ env.FRAGMENT }}-
+            ccache-ubuntu24-${{ env.TOOLCHAIN }}-
+
+      - name: Configure ccache and toolchain environment
+        run: |
+          mkdir -p "$RUNNER_TEMP/ccache-bin" "$HOME/.ccache"
+          CCACHE_BIN="$(command -v ccache)"
+          for tool in gcc g++ aarch64-linux-gnu-gcc aarch64-linux-gnu-g++ clang clang++; do
+            ln -sf "$CCACHE_BIN" "$RUNNER_TEMP/ccache-bin/$tool"
+          done
+          echo "$RUNNER_TEMP/ccache-bin" >> "$GITHUB_PATH"
+
+          {
+            echo "CCACHE_DIR=$HOME/.ccache"
+            echo "CCACHE_MAXSIZE=2G"
+            echo "CCACHE_COMPRESS=1"
+          } >> "$GITHUB_ENV"
+
+          if [ "$TOOLCHAIN" = "llvm" ]; then
+            echo "MAKE_TOOL_ARGS=LLVM=1" >> "$GITHUB_ENV"
+          else
+            echo "MAKE_TOOL_ARGS=CROSS_COMPILE=aarch64-linux-gnu-" >> "$GITHUB_ENV"
+          fi
+
+      - name: Configure kernel
+        run: |
+          mkdir -p "$OUT_DIR"
+          CONFIG_TARGETS=(defconfig)
+          if [ -n "$FRAGMENT" ] && [ "$FRAGMENT" != "none" ]; then
+            if [ ! -f "arch/arm64/configs/$FRAGMENT" ]; then
+              echo "Error: arch/arm64/configs/$FRAGMENT not found" >&2
+              exit 1
+            fi
+            CONFIG_TARGETS+=("$FRAGMENT")
+          fi
+          # shellcheck disable=SC2086
+          make O="$OUT_DIR" ARCH="$ARCH" $MAKE_TOOL_ARGS "${CONFIG_TARGETS[@]}"
+
+      - name: Build Image.gz, dtbs, and modules
+        run: |
+          # shellcheck disable=SC2086
+          make -j"$(nproc)" O="$OUT_DIR" ARCH="$ARCH" $MAKE_TOOL_ARGS Image.gz dtbs modules
+          ccache -s || true
+
+      - name: Package artifacts
+        id: package
+        run: |
+          # shellcheck disable=SC2086
+          KERNELRELEASE="$(make -s O="$OUT_DIR" ARCH="$ARCH" $MAKE_TOOL_ARGS kernelrelease)"
+          echo "kernelrelease=$KERNELRELEASE" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "release_tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_tag=build-${KERNELRELEASE}-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          fi
+
+          rm -rf dist artifacts
+          mkdir -p dist/modules artifacts
+
+          # shellcheck disable=SC2086
+          make O="$OUT_DIR" ARCH="$ARCH" $MAKE_TOOL_ARGS \
+            INSTALL_MOD_PATH="$(pwd)/dist/modules" \
+            modules_install
+
+          tar -C dist/modules -czf artifacts/modules.tar.gz .
+
+          cp "$OUT_DIR/.config" artifacts/config
+          cp "$OUT_DIR/System.map" artifacts/System.map
+          printf '%s\n' "$KERNELRELEASE" > artifacts/kernelrelease.txt
+
+          for f in \
+            "$OUT_DIR/arch/arm64/boot/Image" \
+            "$OUT_DIR/arch/arm64/boot/Image.gz" \
+            "$OUT_DIR/arch/arm64/boot/dts/mediatek/mt6835.dtb" \
+            "$OUT_DIR/arch/arm64/boot/dts/mediatek/air.dtbo" \
+            "$OUT_DIR/arch/arm64/boot/dts/mediatek/mt6835-xiaomi-air.dtb" \
+            "$OUT_DIR/arch/arm64/boot/dts/mediatek/mt6895-xiaomi-xaga.dtb"
+          do
+            if [ -f "$f" ]; then
+              cp "$f" artifacts/
+            fi
+          done
+
+          if [ -d "$OUT_DIR/arch/arm64/boot/dts/mediatek" ]; then
+            find "$OUT_DIR/arch/arm64/boot/dts/mediatek" -maxdepth 1 \( -name '*.dtb' -o -name '*.dtbo' \) -printf '%f\n' | sort \
+              | tar -C "$OUT_DIR/arch/arm64/boot/dts/mediatek" -czf artifacts/dtbs-mediatek.tar.gz -T -
+          fi
+
+          FRAG_TAG="${FRAGMENT%.config}"
+          BUNDLE_NAME="linux-${KERNELRELEASE}-${FRAG_TAG}-${TOOLCHAIN}.tar.gz"
+          tar -C artifacts --exclude="$BUNDLE_NAME" -czf "artifacts/${BUNDLE_NAME}" .
+
+          CONFIG_DESC="defconfig"
+          if [ -n "$FRAGMENT" ] && [ "$FRAGMENT" != "none" ]; then
+            CONFIG_DESC="defconfig + $FRAGMENT"
+          fi
+
+          {
+            echo "## Kernel Build Summary"
+            echo "- **Kernel Release:** \`$KERNELRELEASE\`"
+            echo "- **Toolchain:** \`$TOOLCHAIN\` (\`$MAKE_TOOL_ARGS\`)"
+            echo "- **Config:** \`$CONFIG_DESC\`"
+            echo ""
+            echo "### Artifacts"
+            echo '```'
+            ls -lh artifacts/
+            echo ""
+            (cd artifacts && sha256sum *)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ steps.package.outputs.kernelrelease }}-${{ env.TOOLCHAIN }}
+          path: artifacts/
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.package.outputs.release_tag }}
+          name: Linux ${{ steps.package.outputs.kernelrelease }} (${{ env.TOOLCHAIN }})
+          files: artifacts/*
+          generate_release_notes: true
