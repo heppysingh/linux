@@ -45,12 +45,16 @@
 	#size-cells = <0>;
 
 	touch@0 {
-		compatible = "novatek,NVT-ts-spi","focaltech,fts";
+		compatible = "novatek,NVT-ts-spi", "focaltech,fts", "omnivision,tcm-spi";
 		reg = <0>; //Same as CS ID
 		status = "ok";
 
 		spi-max-frequency = <9600000>;	//4800000,9600000,15000000,19200000
-                /*************** Focaltech FT8057P device tree ***************/
+		/*************** OmniVision TD4160 device tree ***************/
+		omnivision,irq-gpio = <&pio 4 0x02>;
+		omnivision,reset-gpio = <&pio 170 0x00>;
+		omnivision,spi-mode = <3>;
+                /*************** Focaltech FT8057P/M device tree ***************/
                 focaltech,reset-gpio = <&pio 170 0x00>;
 		focaltech,irq-gpio = <&pio 4 0x2001>;
 		focaltech,max-touch-number = <10>;

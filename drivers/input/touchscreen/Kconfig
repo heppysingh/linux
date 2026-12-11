@@ -1435,8 +1435,9 @@ config TOUCHSCREEN_NVT_TS_SPI
 	  To compile this driver as a module, choose M here: the
 	  module will be called himax_hx83112b.
 
-source "drivers/input/touchscreen/ft8057p_spi/Kconfig"
-source "drivers/input/touchscreen/nt36528_spi/Kconfig"
+source "drivers/input/touchscreen/focaltech_spi/Kconfig"
+source "drivers/input/touchscreen/nt36528a_spi/Kconfig"
+source "drivers/input/touchscreen/td4160_spi/Kconfig"
 source "drivers/input/touchscreen/lct_tp/Kconfig"
 
 endif
