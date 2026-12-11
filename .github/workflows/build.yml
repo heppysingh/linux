@@ -51,6 +51,8 @@ jobs:
       OUT_DIR: out
       TOOLCHAIN: ${{ inputs.toolchain || 'gcc' }}
       FRAGMENT: ${{ inputs.fragment || 'air.config' }}
+      KBUILD_BUILD_USER: happy
+      KBUILD_BUILD_HOST: ubuntu
 
     steps:
       - name: Free runner disk space
