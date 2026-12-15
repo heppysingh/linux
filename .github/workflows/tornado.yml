@@ -27,8 +27,7 @@ jobs:
           cp -r overlay/. linux-7.3.6/
           cd linux-7.3.6
           for src in drivers/{clk,pinctrl}/mediatek/*6835*.c; do
-            printf 'obj-$(CONFIG_ARCH_MEDIATEK) += %s.o
-' "$(basename "$src" .c)" >> "$(dirname "$src")/Makefile"
+            printf 'obj-$(CONFIG_ARCH_MEDIATEK) += %s.o\n' "$(basename "$src" .c)" >> "$(dirname "$src")/Makefile"
           done
           echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6835-xiaomi-tornado.dtb' >> arch/arm64/boot/dts/mediatek/Makefile
           make KCONFIG_ALLCONFIG="$GITHUB_WORKSPACE/tornado.config" alldefconfig
