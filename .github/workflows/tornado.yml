@@ -1,0 +1,58 @@
+name: Tornado Linux 7.3
+on:
+  push:
+    branches: [7.3-mt6835-xiaomi-tornado]
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ARCH: arm64
+      CROSS_COMPILE: aarch64-linux-gnu-
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev device-tree-compiler
+      - name: Prepare Linux 7.3.6
+        run: |
+          curl -fLSs --retry 5 https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.6.tar.xz -o kernel.tar.xz
+          echo '8183d475a76a0faffa92d6cd500af421f589dfd0300a0f1060bb875e11d45723  kernel.tar.xz' | sha256sum -c -
+          tar xf kernel.tar.xz
+          cp -r overlay/. linux-7.3.6/
+          cd linux-7.3.6
+          for src in drivers/{clk,pinctrl}/mediatek/*6835*.c; do
+            printf 'obj-$(CONFIG_ARCH_MEDIATEK) += %s.o
+' "$(basename "$src" .c)" >> "$(dirname "$src")/Makefile"
+          done
+          echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6835-xiaomi-tornado.dtb' >> arch/arm64/boot/dts/mediatek/Makefile
+          make KCONFIG_ALLCONFIG="$GITHUB_WORKSPACE/tornado.config" alldefconfig
+          if grep -Fxvf ../tornado.config .config; then exit 1; fi
+          if grep -E '^CONFIG_.*=m$|^CONFIG_MODULES=' .config; then exit 1; fi
+      - name: Compile Tornado DTB and MT6835 drivers
+        working-directory: linux-7.3.6
+        run: |
+          make -j$(nproc) mediatek/mt6835-xiaomi-tornado.dtb
+          make -j$(nproc) $(ls drivers/{clk,pinctrl}/mediatek/*6835*.c | sed 's/c$/o/')
+      - name: Build and verify monolithic kernel
+        working-directory: linux-7.3.6
+        run: |
+          make -j$(nproc) Image.gz
+          test -z "$(find . -name '*.ko' -print -quit)"
+          mkdir ../dist
+          cp arch/arm64/boot/{Image,Image.gz,dts/mediatek/mt6835-xiaomi-tornado.dtb} System.map ../dist/
+          cp .config ../dist/kernel.config
+          cd ../dist
+          fdtget mt6835-xiaomi-tornado.dtb / compatible | grep -Fx 'xiaomi,tornado mediatek,mt6835'
+          gzip -dc Image.gz | cmp Image -
+          sha256sum * > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tornado-7.3.6-experimental
+          path: dist/
+          if-no-files-found: error
