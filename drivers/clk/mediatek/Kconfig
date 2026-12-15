@@ -1150,3 +1150,7 @@ config COMMON_CLK_MT8516_AUDSYS
 	  This driver supports MediaTek MT8516 audsys clocks.
 
 endmenu
+
+config COMMON_CLK_MT6835
+	bool "MediaTek MT6835 clk support"
+	depends on ARCH_MEDIATEK && ARM64

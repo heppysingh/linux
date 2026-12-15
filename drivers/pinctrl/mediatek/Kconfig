@@ -325,3 +325,8 @@ config PINCTRL_MT6397
 	select PINCTRL_MTK
 
 endmenu
+
+config PINCTRL_MT6835
+	bool "MediaTek MT6835 pinctrl support"
+	depends on ARCH_MEDIATEK && ARM64
+	select PINCTRL_MTK_PARIS
