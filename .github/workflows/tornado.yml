@@ -31,7 +31,7 @@ jobs:
           done
           echo 'dtb-$(CONFIG_ARCH_MEDIATEK) += mt6835-xiaomi-tornado.dtb' >> arch/arm64/boot/dts/mediatek/Makefile
           make KCONFIG_ALLCONFIG="$GITHUB_WORKSPACE/tornado.config" alldefconfig
-          if grep -Fxvf ../tornado.config .config; then exit 1; fi
+          if grep -Fxvf .config ../tornado.config; then exit 1; fi
           if grep -E '^CONFIG_.*=m$|^CONFIG_MODULES=' .config; then exit 1; fi
       - name: Compile Tornado DTB and MT6835 drivers
         working-directory: linux-7.3.6
