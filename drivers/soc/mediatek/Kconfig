@@ -90,3 +90,9 @@ config MTK_SOCINFO
 	  manufacturer name, marketing name and soc name.
 
 endmenu
+
+config MTK_SCPSYS_MT6835
+	bool "MT6835 power domains"
+	depends on PM && ARCH_MEDIATEK
+	select PM_GENERIC_DOMAINS
+	select MTK_INFRACFG

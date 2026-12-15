@@ -28,6 +28,7 @@ jobs:
         run: |
           make -j$(nproc) mediatek/mt6835-xiaomi-tornado.dtb
           make -j$(nproc) $(ls drivers/{clk,pinctrl}/mediatek/*6835*.c | sed 's/c$/o/')
+          make -k -j$(nproc) drivers/spmi/spmi-mt6835.o drivers/mfd/mtk-spmi-pmic.o drivers/regulator/mt6377-regulator.o drivers/soc/mediatek/mtk-scpsys{,-mt6835}.o
       - name: Build and verify monolithic kernel
         run: |
           make -j$(nproc) Image.gz

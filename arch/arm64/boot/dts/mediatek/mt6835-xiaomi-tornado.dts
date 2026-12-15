@@ -57,3 +57,165 @@
 	};
 };
 &uart0 { status = "okay"; };
+&ufshci {
+	vcc-supply = <&mt6377_vemc>;
+	status = "okay";
+};
+
+&usbphy {
+	status = "okay";
+};
+
+&u2port0 {
+	status = "okay";
+	mediatek,eye-vrt = <6>;
+	mediatek,eye-term = <5>;
+	mediatek,discth = <9>;
+	mediatek,rx-sqth = <5>;
+};
+
+&ssusb {
+	status = "okay";
+	dr_mode = "peripheral";
+	maximum-speed = "high-speed";
+	clocks = <&pericfg_ao CLK_PERAOP_USB_SYS>,
+		 <&pericfg_ao CLK_PERAOP_USB_XHCI>,
+		 <&pericfg_ao CLK_PERAOP_USB_FRMCNT>;
+	clock-names = "sys_ck", "xhci_ck", "frmcnt_ck";
+	vusb33-supply = <&mt6377_vusb>;
+	mediatek,force-vbus;
+};
+
+&spmi {
+	status = "okay";
+
+	mt6377: pmic@4 {
+		compatible = "mediatek,mt6377";
+		reg = <0x4 SPMI_USID>;
+		interrupts = <4>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		regulators {
+			mt6377_vbuck1: vbuck1 {
+				regulator-compatible = "VBUCK1";
+				regulator-name = "mt6377_vbuck1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-allowed-modes = <0 1 2>;
+				regulator-always-on;
+			};
+
+			mt6377_vbuck2: vbuck2 {
+				regulator-compatible = "VBUCK2";
+				regulator-name = "mt6377_vbuck2";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <1193750>;
+				regulator-allowed-modes = <0 1 2>;
+			};
+
+			mt6377_vs1: vs1 {
+				regulator-compatible = "VS1";
+				regulator-name = "mt6377_vs1";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <2200000>;
+				regulator-always-on;
+			};
+
+			mt6377_vs2: vs2 {
+				regulator-compatible = "VS2";
+				regulator-name = "mt6377_vs2";
+				regulator-min-microvolt = <300000>;
+				regulator-max-microvolt = <2200000>;
+				regulator-always-on;
+			};
+
+			mt6377_vufs: vufs {
+				regulator-compatible = "VUFS";
+				regulator-name = "mt6377_vufs";
+				regulator-min-microvolt = <1700000>;
+				regulator-max-microvolt = <1900000>;
+				regulator-always-on;
+			};
+
+			mt6377_vemc: vemc {
+				regulator-compatible = "VEMC";
+				regulator-name = "mt6377_vemc";
+				regulator-min-microvolt = <2900000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-always-on;
+			};
+
+			mt6377_vio18: vio18 {
+				regulator-compatible = "VIO18";
+				regulator-name = "mt6377_vio18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1840000>;
+				regulator-always-on;
+			};
+
+			mt6377_vio28: vio28 {
+				regulator-compatible = "VIO28";
+				regulator-name = "mt6377_vio28";
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <3000000>;
+			};
+
+			mt6377_vusb: vusb {
+				regulator-compatible = "VUSB";
+				regulator-name = "mt6377_vusb";
+				regulator-min-microvolt = <3000000>;
+				regulator-max-microvolt = <3100000>;
+				regulator-always-on;
+			};
+
+			mt6377_isink_load: isink-load {
+				regulator-compatible = "isink_load";
+				regulator-name = "mt6377_isink_load";
+			};
+
+			mt6377_vaud18: vaud18 {
+				regulator-compatible = "VAUD18";
+				regulator-name = "mt6377_vaud18";
+				regulator-min-microvolt = <1700000>;
+				regulator-max-microvolt = <1900000>;
+				regulator-enable-ramp-delay = <680>;
+				regulator-allowed-modes = <0 2>;
+				regulator-allow-set-load;
+			};
+
+			mt6377_vaud28: vaud28 {
+				regulator-compatible = "VAUD28";
+				regulator-name = "mt6377_vaud28";
+				regulator-min-microvolt = <2700000>;
+				regulator-max-microvolt = <2900000>;
+				regulator-enable-ramp-delay = <240>;
+				regulator-allowed-modes = <0 2>;
+				regulator-always-on;
+				regulator-allow-set-load;
+			};
+
+			mt6377_vaux18: vaux18 {
+				regulator-compatible = "VAUX18";
+				regulator-name = "mt6377_vaux18";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1900000>;
+				regulator-enable-ramp-delay = <240>;
+				regulator-allowed-modes = <0 2>;
+				regulator-always-on;
+				regulator-allow-set-load;
+			};
+
+			mt6377_vsram_others: vsram-others {
+				regulator-compatible = "VSRAM_OTHERS";
+				regulator-name = "mt6377_vsram_others";
+				regulator-min-microvolt = <500000>;
+				regulator-max-microvolt = <1293750>;
+				regulator-enable-ramp-delay = <180>;
+				regulator-allowed-modes = <0 2>;
+				regulator-always-on;
+			};
+		};
+	};
+};

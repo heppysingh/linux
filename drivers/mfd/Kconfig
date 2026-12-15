@@ -2582,3 +2582,9 @@ config MFD_MAX7360
 
 endmenu
 endif
+
+config MFD_MTK_SPMI_PMIC
+	bool "MediaTek SPMI PMICs"
+	depends on SPMI && OF
+	select REGMAP_SPMI
+	select MFD_CORE

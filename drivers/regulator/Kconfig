@@ -1897,3 +1897,7 @@ config REGULATOR_QCOM_LABIBB
 	  for LCD display panel.
 
 endif
+
+config REGULATOR_MT6377
+	bool "MediaTek MT6377 regulators"
+	depends on REGULATOR && MFD_MTK_SPMI_PMIC

@@ -55,3 +55,7 @@ config SPMI_MTK_PMIF
 	  other devices that have the SPMI interface.
 
 endif
+
+config SPMI_MT6835
+	bool "MT6835 PMIF and slave IRQs"
+	depends on SPMI && ARCH_MEDIATEK
